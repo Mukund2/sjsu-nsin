@@ -48,3 +48,7 @@ This site has a documented security posture. Before changing
 `astro.config.mjs`, `public/_headers`, or anything under `.github/workflows/`,
 read [`docs/SECURITY-HARDENING.md`](./docs/SECURITY-HARDENING.md). To report a
 vulnerability, see [`SECURITY.md`](./SECURITY.md).
+
+## Draft pages
+
+`/draft1` (`public/draft1/`) is a draft of a new home page that tells the club's story on scroll. It has no build step, is not linked from the live site, and is marked `noindex`. The scroll design follows the free [Cinematic Scroll Websites](https://github.com/Motionsites-AI/cinematic-scroll) skill. The scripts that made its map are in `tools/draft1-map/`.
