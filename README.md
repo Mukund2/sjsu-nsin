@@ -51,4 +51,8 @@ vulnerability, see [`SECURITY.md`](./SECURITY.md).
 
 ## Draft pages
 
-`/draft1` (`public/draft1/`) is a draft of a new home page that tells the club's story on scroll. It has no build step, is not linked from the live site, and is marked `noindex`. The scroll design follows the free [Cinematic Scroll Websites](https://github.com/Motionsites-AI/cinematic-scroll) skill. The scripts that made its map are in `tools/draft1-map/`.
+`/draft1` (`public/draft1/`) is a draft of a new home page that tells the club's story on scroll. About 130,000 dots form one shape per scene and travel to the next shape as you scroll. It has no build step and no dependencies, is not linked from the live site, and is marked `noindex`.
+
+- `shapes.js` describes each shape, `dots.js` draws them (WebGL2), `main.js` ties them to scroll. Change the words in `index.html`.
+- `data/` holds real building outlines around campus (OpenStreetMap) and the world's coastlines (NASA Blue Marble), made by the scripts in `tools/draft1-map/`.
+- The first version, a 3D map, is in commit 930a556.
