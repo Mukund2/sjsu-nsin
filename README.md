@@ -53,7 +53,8 @@ vulnerability, see [`SECURITY.md`](./SECURITY.md).
 
 `/draft1` (`public/draft1/`) is a draft of a new home page. It is an artwork, not an information page: one continuous flight through 180,000 dots, where every scene and every line of type turns into the next. The only link is Instagram. It has no build step and no dependencies, is not linked from the live site, and is marked `noindex`.
 
-- Scenes: Golden Gate and San Francisco, the Bay Area map with a pin in San José, the inflection point, land, sea, air, the gap, the gap closing, the club mark. One red light runs through all of them.
+- Story: San Francisco and the club name; the inflection point (Silicon Valley grew up on defense work, turned to consumers, and is turning back); one sentence across four scenes ("What will protect us on land, at sea and in the air is being built here"), which ends on a pin in San José; the gap; the gap closing; the club mark. One red light runs through all of it.
+- The dots never rest: `dots.js` adds slow currents, a pulse and a few wandering dots to every scene. `prefers-reduced-motion` turns this off.
 - `index.html` has the words. `style.css` has the grid and type. `shapes.js` places the dots for each scene, `dots.js` draws them (WebGL2), and `main.js` ties the camera, dots and letters to scroll.
 - `fonts/` is NSIN Facet, the club's own lettering. `tools/draft1-type/facet.py` cuts it from Playfair (SIL Open Font License) by turning every curve into flat facets.
 - `data/` is made by `tools/draft1-data/bake.py` from public-domain sources only (City of San Francisco building footprints, USGS elevation), so the page needs no credits.

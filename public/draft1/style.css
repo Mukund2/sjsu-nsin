@@ -27,10 +27,14 @@ main h2{font-size:var(--l);align-self:start;margin-left:-.035em}
 .cover h1{grid-column:1/13;font-size:min(12.4vw,25vh);line-height:.86}
 .cover .row{display:block;width:max-content;margin-left:-.035em}.cover .row:nth-child(2){margin-left:auto;margin-right:-.02em}
 .cover .sj{grid-column:8/13;align-self:last baseline;justify-self:end;margin-right:-.02em;font:400 min(12.4vw,25vh)/.86 Facet,Georgia,serif;letter-spacing:-.032em}
-.map h2{grid-column:1/7;align-self:last baseline}
-.bend h2{grid-column:1/9;font-size:min(10.4vw,21vh)}
-.huge{font-size:min(27vw,52vh)!important;line-height:.8;letter-spacing:-.045em}
-.land .huge{grid-column:1/13;align-self:last baseline}.sea .huge{grid-column:1/13;justify-self:end;margin:0 -.02em 0 0}.air .huge{grid-column:1/13;align-self:last baseline;justify-self:center;margin:0}
+.map h2{grid-column:1/7;align-self:end;font-size:min(10.4vw,21vh);margin-bottom:.86em}.map p{grid-column:1/6}
+.bend h2{grid-column:1/9;font-size:min(10.4vw,21vh)}.bend p{grid-column:8/13}
+main p{align-self:last baseline;font:400 min(2.15vw,4.4vh)/1.24 "Facet Text",Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
+/* one sentence, told across three scenes */
+.huge{font-size:min(27vw,52vh);line-height:.8;letter-spacing:-.045em}
+.land h2,.sea h2,.air h2{grid-column:1/13;display:flex;align-items:baseline;column-gap:.32em;font-size:min(5.6vw,11.4vh)}
+.land h2{flex-direction:column;align-self:last baseline}.land h2 em{margin-bottom:.4em}.sea h2{justify-self:end;margin:0 -.02em 0 0}.air h2{justify-self:center;align-self:last baseline;margin:0}
+.land .huge{margin-left:-.02em}
 .gap h2{display:contents}
 .gap h2>*{grid-row:1;font:400 var(--l)/.88 Facet,Georgia,serif;letter-spacing:-.032em;align-self:start;text-wrap:balance}
 .gap .l{grid-column:1/7;max-width:5.2em;margin-left:-.035em}.gap .r{grid-column:7/13;text-align:right;justify-self:end;max-width:5.6em}
@@ -43,7 +47,7 @@ main h2{font-size:var(--l);align-self:start;margin-left:-.035em}
   :root{--l:min(14.4vw,9vh);--top:calc(11*var(--vh));--base:calc(6*var(--vh))}
   .cover h1{font-size:min(20.5vw,13vh)}.cover .w{display:block}.cover .row:nth-child(2){margin-left:-.035em}
   .cover .sj{grid-column:1/13;justify-self:start;align-self:start;font-size:min(20.5vw,13vh);margin:calc(min(20.5vw,13vh)*3.44) 0 0 -.035em}
-  .map h2,.bend h2{grid-column:1/13}.bend h2{font-size:min(19vw,12vh)}.huge{font-size:min(44vw,30vh)!important}
+  .map h2,.bend h2,.map p,.bend p{grid-column:1/13}.map h2,.bend h2{font-size:min(19vw,12vh)}.map h2{margin-bottom:1em}.huge{font-size:min(43vw,30vh)}.land h2,.sea h2,.air h2{font-size:min(8.6vw,6vh)}.air h2{flex-direction:column;align-items:center}.air h2 em{margin-bottom:.4em}main p{font-size:min(5.2vw,3.1vh)}
   .gap h2>.l,.gap h2>.r{font-size:min(11.6vw,7.4vh)}.gap .l{grid-column:1/13}.gap .r{grid-column:1/13;margin-top:calc(min(11.6vw,7.4vh)*2.5)}
   .gap h2>.m{grid-column:2/12;margin-bottom:28vw}.gap h2>em{grid-column:1/13;font-size:25vw}
   .closed h2{font-size:14.4vw}.end a{font-size:17.5vw}
