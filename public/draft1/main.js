@@ -1,6 +1,6 @@
 // One flight from the first screen to the last. Scroll moves the camera, the dots and the letters together, so it also plays backwards.
-import { createDots } from './dots.js?v=6';
-import { RED, JETS, random, letters, sanFrancisco, bay, inflection, landScene, sea, air, gap, mark, follow, reorder } from './shapes.js?v=6';
+import { createDots } from './dots.js?v=7';
+import { RED, JETS, random, letters, sanFrancisco, bay, inflection, landScene, sea, air, gap, mark, follow, reorder } from './shapes.js?v=7';
 
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)], root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
