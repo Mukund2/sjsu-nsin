@@ -8,13 +8,16 @@ const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = sm(0, 
 export const random = N => { const a = new Float32Array(N * 4); for (let i = 0; i < a.length; i++) a[i] = R(); return a; };
 const put = (o, i, x, y, z, w) => { o[i * 4] = x; o[i * 4 + 1] = y; o[i * 4 + 2] = z; o[i * 4 + 3] = w; };
 
-// Pixels inside lettering that is on the page now, as points in front of the lens (screen space)
-export function letters(els, W, H, F) {
-  const c = document.createElement('canvas'), q = Math.min(1, 1400 / W); c.width = W * q; c.height = H * q; const x = c.getContext('2d', { willReadFrequently: true }); x.scale(q, q); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+// Lettering that is on the page now, as M dots in front of the lens (screen space). The dots are spread evenly, so the letters look solid and sharp
+export function letters(els, W, H, F, M) {
+  const c = document.createElement('canvas'), q = Math.min(2, 2400 / W, 2400 / H); c.width = W * q; c.height = H * q; const x = c.getContext('2d', { willReadFrequently: true }); x.scale(q, q); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
   for (const e of els) { const cs = getComputedStyle(e), r = e.getBoundingClientRect(); x.font = `${cs.fontSize} ${cs.fontFamily}`; x.letterSpacing = cs.letterSpacing; const m = x.measureText(e.textContent); // the span's box is one line tall: centre the font box in it
     x.fillText(e.textContent, r.left, r.top + (r.height - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent); }
-  const d = x.getImageData(0, 0, c.width, c.height).data, p = []; for (let i = 0; i < c.width * c.height; i++) if (d[i * 4 + 3] > 250) p.push(i);
-  return () => { const i = p.length ? p[R() * p.length | 0] : 0, X = (i % c.width + R()) / q, Y = (Math.floor(i / c.width) + R()) / q; return [(X / W * 2 - 1) * W / H * 4.6 / F, (1 - Y / H * 2) * 4.6 / F, -4.6]; };
+  const w = c.width, d = x.getImageData(0, 0, w, c.height).data, p = [], spread = v => { v = (v | v << 8) & 0x00FF00FF; v = (v | v << 4) & 0x0F0F0F0F; v = (v | v << 2) & 0x33333333; return (v | v << 1) & 0x55555555; };
+  for (let i = 0; i < w * c.height; i++) if (d[i * 4 + 3] > 150) { const a = i % w, b = (i / w) | 0; p.push((spread(a) + spread(b) * 2) * 8388608 + i); }
+  const P = Float64Array.from(p).sort(), o = new Float32Array(M * 4), u = 4.6 / F / H * 2; // neighbours on the page are neighbours in the list, so equal steps give an even spread
+  for (let k = 0; k < M && P.length; k++) { const i = P[Math.min(P.length - 1, Math.floor((k + R()) / M * P.length))] % 8388608; put(o, k, ((i % w + R()) / q - W / 2) * u, (H / 2 - (Math.floor(i / w) + R()) / q) * u, -4.6, 1.25); }
+  return { data: o, dot: 1.62 * Math.sqrt(P.length / q / q / M) * u };
 }
 
 
