@@ -9,81 +9,79 @@
 <title>National Security Innovation Network SJSU (draft 1)</title>
 <meta name="description" content="Draft of a new site for National Security Innovation Network SJSU, a student club at San José State University.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="stylesheet" href="./style.css?v=2">
+<link rel="stylesheet" href="./style.css?v=3">
+<link rel="preload" href="./fonts/nsin-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="./shapes.js">
 <link rel="modulepreload" href="./dots.js">
-<script type="module" src="./main.js?v=2"></script>
+<script type="module" src="./main.js?v=3"></script>
 </head>
 <body>
 <header id="nav">
-  <a class="brand" href="#top" aria-label="NSIN SJSU, back to top">
-    <svg viewBox="180 150 440 298" aria-hidden="true"><path d="M396 150 180 432l55 16 83-32 78 22Z"/><path d="m404 150 216 282-55 16-83-32-78 22Z"/></svg>
-    <span>NSIN SJSU</span>
-  </a>
+  <a class="brand" href="#top" aria-label="NSIN SJSU, back to top"><svg viewBox="180 150 440 298" aria-hidden="true"><path d="M396 150 180 432l55 16 83-32 78 22Z"/><path d="m404 150 216 282-55 16-83-32-78 22Z"/></svg></a>
   <nav aria-label="Main"><a href="#programs">Programs</a><a href="#membership">Membership</a><a href="#visit">Find us</a></nav>
 </header>
-
 <canvas id="dots" aria-hidden="true"></canvas>
-<div id="labels" aria-hidden="true">
-  <div class="pin" data-pin="sj" data-side="left"><b>San José State</b></div>
-  <div class="pin" data-pin="dc"><b>Washington, D.C.</b></div>
-  <div class="pin" data-pin="room"><b>Industrial Studies Building</b></div>
-</div>
 
 <main id="top">
-  <section class="hero"><div>
-    <h1><span>National Security</span> <span>Innovation Network</span> <span>SJSU</span></h1>
-    <p>A student defense and national security club at San José State University.</p>
-    <a class="btn" href="https://forms.gle/9MLweCMRaaTkrEkGA" target="_blank" rel="noopener noreferrer">Apply for membership</a>
+  <section class="cover" style="--h:200"><div>
+    <h1><span class="row"><span class="t">National</span> <span class="t">Security</span></span> <span class="row"><span class="t">Innovation</span> <span class="t">Network</span></span> <span class="vh">SJSU</span></h1>
+    <div class="sj" aria-hidden="true"><span class="t">SJSU</span></div>
+    <p>A student club for defense and national security at San José State University</p>
   </div></section>
-  <section><div>
-    <h2>San José State sits at the center of Silicon Valley.</h2>
+
+  <section class="city" style="--h:230"><div>
+    <h2 data-w>San José State sits at the center of Silicon Valley.</h2>
+    <p data-w>We bring together students from engineering, computer science, policy and business.</p>
   </div></section>
-  <section><div>
-    <h2>We bring together students from every discipline.</h2>
-    <p>They come from engineering, computer science, policy and business. We started the club with guidance from Stanford’s Gordian Knot Center to connect SJSU students with the people solving America’s hardest national security problems.</p>
+
+  <section class="gap" style="--h:260"><div>
+    <h2><span class="l" data-w>The best tech talent</span> <span class="r" data-w>and the hardest problems</span> <span class="m" data-w>are separated by<br>a single gap:</span> <em data-w>access.</em></h2>
   </div></section>
-  <section><div>
-    <h2>The best tech talent and the hardest problems are separated by a single gap: access.</h2>
+
+  <section class="closed" style="--h:230"><div>
+    <h2 data-w>NSIN SJSU was founded to <em>close</em> that gap.</h2>
+    <p data-w>We started with guidance from Stanford’s Gordian Knot Center, to connect SJSU students with the people solving America’s hardest national security problems.</p>
   </div></section>
-  <section><div>
-    <h2>NSIN SJSU was founded to close that gap.</h2>
+
+  <section id="programs" class="paper mic" style="--h:210"><div>
+    <h2 data-w>Speaker series</h2>
+    <p data-w>Defense-tech founders, investors and government leaders talk about how they got here, and how technology is changing national security.</p>
   </div></section>
-  <section id="programs"><div>
-    <h2>Speaker series</h2>
-    <p>Defense-tech founders, investors and government leaders talk about how they got here and how technology is changing national security.</p>
+
+  <section class="paper sat" style="--h:210"><div>
+    <h2 data-w>Defense <em>projects</em></h2>
+    <p data-w>Student teams take a real defense problem and do the interviews, the market research and the procurement work.</p>
   </div></section>
-  <section><div>
-    <h2>Defense projects</h2>
-    <p>Student teams take a real defense problem and do the interviews, the market research and the procurement work.</p>
+
+  <section class="paper build" style="--h:210"><div>
+    <h2 data-w>Build and compete</h2>
+    <p data-w>Prototype sprints and challenge competitions on Department of War problems. They prepare members for the National Security Hackathon.</p>
   </div></section>
-  <section><div>
-    <h2>Build and compete</h2>
-    <p>Prototype sprints and challenge competitions on Department of War problems. They prepare members for the National Security Hackathon.</p>
+
+  <section class="paper policy" style="--h:210"><div>
+    <h2 data-w>Policy <em>and</em> strategy</h2>
+    <p data-w>Open discussions on AI governance, export controls and the future of deterrence.</p>
   </div></section>
-  <section><div>
-    <h2>Policy and strategy</h2>
-    <p>Open discussions on AI governance, export controls and the future of deterrence.</p>
-  </div></section>
-  <section id="membership" class="wide"><div>
-    <h2>Every major is welcome.</h2>
+
+  <section id="membership" class="paper join" style="--h:210"><div>
+    <h2 data-w>Every major <em>is</em> welcome.</h2>
     <dl>
-      <div><dt>Who can join</dt><dd>Any current SJSU student</dd></div>
-      <div><dt>How to join</dt><dd>Fill in the membership application</dd></div>
-      <div><dt>What we expect</dt><dd>Take part in the events</dd></div>
-      <div><dt>Follow the club</dt><dd><a href="https://www.instagram.com/sjsu_nsin" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r=".9"/></svg>@sjsu_nsin</a></dd></div>
+      <div><dt data-w>Who can join</dt><dd data-w>Any current SJSU student</dd></div>
+      <div><dt data-w>How to join</dt><dd data-w><a href="https://forms.gle/9MLweCMRaaTkrEkGA" target="_blank" rel="noopener noreferrer">Fill in the application</a></dd></div>
+      <div><dt data-w>What we expect</dt><dd data-w>Take part in the events</dd></div>
+      <div><dt data-w>Follow the club</dt><dd data-w><a href="https://www.instagram.com/sjsu_nsin" target="_blank" rel="noopener noreferrer">@sjsu_nsin</a></dd></div>
     </dl>
   </div></section>
-  <section id="visit"><div>
-    <h2>Find us on campus</h2>
-    <p>Industrial Studies Building, Room 239</p>
-    <a class="btn" href="https://forms.gle/9MLweCMRaaTkrEkGA" target="_blank" rel="noopener noreferrer">Apply for membership</a>
+
+  <section id="visit" class="room" style="--h:150"><div>
+    <h2 data-w>Find us in the Industrial Studies Building, Room&nbsp;239.</h2>
+    <a class="apply" href="https://forms.gle/9MLweCMRaaTkrEkGA" target="_blank" rel="noopener noreferrer">Apply for membership</a>
   </div></section>
 </main>
 <footer>
   <p>National Security Innovation Network SJSU is a student organization at San José State University.</p>
-  <p>Campus buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>. Globe from NASA Blue Marble.</p>
+  <p>Terrain from Mapzen. Campus buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.</p>
 </footer>
-<noscript><style>main>section>div{opacity:1!important;visibility:visible!important}</style></noscript>
+<noscript><style>main>section>div{visibility:visible!important}main>section{color:#fff!important;background:#0b0b0c}</style></noscript>
 </body>
 </html>
