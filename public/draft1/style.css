@@ -17,7 +17,7 @@ a{color:inherit}
 #home{position:fixed;z-index:10;left:var(--pad);top:16px;display:inline-flex;align-items:center;height:44px;color:#fff}#home svg{height:30px;fill:currentColor}
 #dots{position:fixed;inset:0;width:100%;height:100lvh}
 main{position:relative;z-index:2}
-main>section{height:190vh}main>section:first-child{height:170vh}main>section:last-child{height:100vh;height:100svh}
+main>section{height:190vh}main>section:first-child{height:170vh}main>section.air{height:300vh}main>section:last-child{height:100vh;height:100svh}
 /* one 12 column grid, one top line and one base line for every scene */
 main>section>div{position:sticky;top:0;height:calc(100*var(--vh));padding:var(--top) var(--pad) var(--base);display:grid;grid-template:minmax(0,1fr)/repeat(12,minmax(0,1fr));column-gap:20px;visibility:hidden}
 main>section>div>*{grid-row:1}

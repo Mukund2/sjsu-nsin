@@ -60,7 +60,6 @@ export function sanFrancisco(N, sf, down) {
   for (const e = i + (N * .3 | 0); i < e;) { const a = R() * 350, b = Math.floor(R() * 267 * 2) / 2, h = g.at(a, b); if (h < 0) continue; const shore = g.at(a - 1.2, b) < 0 || g.at(a + 1.2, b) < 0 || g.at(a, b - 1.2) < 0 || g.at(a, b + 1.2) < 0, city = b > 78 && a > 85, x = X(a), z = Z(b); const far = Math.hypot(x + 4, z + 4); if (R() > clamp(9 / (far + 2), .12, 1) * (shore ? 1 : .8)) continue; put(o, i++, x, h / 1000 * S * 2 + (city && R() < .5 ? R() * .055 : 0) + G() * .003, z + G() * .004, shore ? 1.6 : city ? .5 + R() * R() * 1.5 : .6 + h / 260); }
   for (; i < N; i++) { const far = Math.pow(R(), 2.2) * 26, a = R() * Math.PI * 2, x = -5 + Math.cos(a) * far, z = Math.round((-3 + Math.sin(a) * far) * 7) / 7, gi = (x / S / 87.94 + .0814) / .21 * 350, gj = (z / S / 111.13 + .0403) / .16 * 267; const on = gi > 0 && gi < 350 && gj > 0 && gj < 267 && g.at(gi, gj) >= 0; // water, in rows, with fog lying in the strait
     if (R() < .2) { const u = G() * 1.5, v = G() * 1.1; put(o, i, 1.4 + u * 1.7, .1 + Math.abs(G()) * .06 + .05 * noise(u * 2, v * 2), .6 + v * 1.4, .2 + .22 * R()); } else put(o, i, x, on ? -.5 : 0, z, on ? 0 : .2 + .5 * Math.pow(Math.max(0, noise(x * 1.3, z * 2.2)), 2) + (R() < .04 ? .5 : 0)); }
-  for (let k = RED; k < RED + JETS; k++) { const m = k - RED, a = Math.ceil(m / 2), d = m & 1 ? -1 : 1; if (m < 7) put(o, k, -1.36 - a * d * .03, .74 - a * .032, -1.2 + a * d * .085, 1.2); else o[k * 4 + 3] = 0; } // seven jets over the strait
   return o;
 }
 // 2. The Bay Area as a map, with one red pin in San José. 1 km = .1 unit, the middle of the grid is the origin
@@ -96,17 +95,42 @@ export function sea(N) {
   for (; i < N; i++) { const wake = R() < .1; if (wake) { const t = R() * 5, s = R() < .5 ? 1 : -1; put(o, i, 2.7 - t, .015, s * (.08 + t * .17) + G() * (.02 + t * .03), .9 * Math.exp(-t * .28)); continue; } const r = Math.pow(R(), 1.9), x = (R() * 2 - 1) * (6 + r * 26), z = 5.4 - Math.round(r * 150) / 150 * 30; put(o, i, x, 0, z, .26 + .5 * R() * R()); }
   return o;
 }
-// 6. Air: a wing of jets in the shape of one jet, above the clouds
-const HALF = [[.018, .677], [1, -.605], [.75, -.677], [.373, -.532], [.018, -.632]], inMark = (x, y) => { x = Math.abs(x); let c = false; for (let i = 0, j = 4; i < 5; j = i++) { const [a, b] = HALF[i], [p, q] = HALF[j]; if (b > y !== q > y && x < (p - a) * (y - b) / (q - b) + a) c = !c; } return c && x > .018; };
-function marks(n) { let s = .3, p; do { s *= .97; p = []; for (let y = .66, j = 0; y > -.7; y -= s * .8, j++) for (let i = 0; i * s < 1.1; i++) for (const k of [-1, 1]) { const x = k * (i + .62) * s; if (inMark(x, y)) p.push([x, y]); } } while (p.length < n); return p; } // rows of small marks, mirrored about the spine
-export const FLIGHT = 330;
-export function air(N) {
-  const o = new Float32Array(N * 4), M = marks(FLIGHT), up = ([x, y], h = 0) => [x * 3.3, 1.75 + y * 2.3 + h, -2.2 - y * 2.6]; { const t = up([0, .82]); ball(o, t, .05); }
-  for (let i = RED; i < RED + JETS; i++) { const m = M[i % M.length], v = up(m), first = i - RED < M.length; put(o, i, v[0], v[1], v[2], first ? 1.3 : 0); }
-  for (let i = RED + JETS; i < N; i++) { if (R() < .3) { const m = M[R() * M.length | 0], t = Math.pow(R(), .8), v = up(m), l = t * 2.6; put(o, i, v[0] + (R() < .5 ? -.022 : .022) + G() * .004 * (1 + t * 7), v[1] - l * .62 + G() * .004 * (1 + t * 6), v[2] + l * .75, .75 * (1 - t) * (1 - t) + .03); continue; }
-    const r = Math.pow(R(), 1.5), x = (R() * 2 - 1) * (5 + r * 16), z = 3.4 - r * 24, a = noise(x * .42, z * .42), b = noise(x * 1.1 + 7, z * 1.1), h = Math.max(0, a * .8 + b * .35 + .25), top = Math.pow(R(), .5); put(o, i, x + G() * .02, -1.45 + h * 1.15 * top, z + G() * .02, h < .05 ? .1 : .2 + 1.3 * top * top * h); }
+// 6. Air: three different fighters cross the sky above the clouds, pulled along by the scroll.
+// A weight of 4 or more marks the dots that fly: 4 is the first aircraft, 8 the second, 12 the third. Each has its own speed
+export const SPEED = [0, 1, .84, 1.12];
+const nrm = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// x: wing, y: up, z: nose. Each aircraft is one half, mirrored
+const FIGHTERS = {
+  raptor(face, edge) { // stealthy: diamond wings, two leaning tails
+    const nose = [0, 0, 1.3], chin = [.1, .01, .84], neck = [.2, .02, .5], root = [.25, .02, .4], tip = [.94, 0, -.3], tipB = [.94, 0, -.47], back = [.32, .01, -.6], tail = [.64, 0, -.9], tailB = [.62, 0, -1.04], end = [.22, .01, -.94], pipe = [.08, .02, -.98], mid = [0, .02, -.9], top = [0, .19, .62], top0 = [0, .07, .98], spine = [0, .15, .1], spineB = [0, .1, -.8], side = [.17, .1, .1], sideB = [.17, .08, -.8], fin = [[.16, .08, -.36], [.4, .5, -.76], [.41, .5, -.94], [.2, .07, -.86]];
+    face(.5, nose, chin, top0); face(.62, chin, neck, side, top, top0); face(.42, top, side, spine); face(.55, spine, side, sideB, spineB); face(.34, root, tip, tipB, back); face(.42, side, neck, root, back, sideB); face(.3, back, tail, tailB, end); face(.48, sideB, back, end, pipe, mid, spineB); face(.6, ...fin);
+    edge(4.2, 1.5, nose, chin, neck, root, tip, tipB, back, tail, tailB, end, pipe, mid); edge(2.2, 1.1, nose, top0, top, spine, spineB); edge(1.5, .9, top, side, sideB, spineB); edge(1.3, .8, top0, chin); edge(1.2, .8, side, neck); edge(1.1, .7, [.46, .01, -.06], [.44, .01, -.55]); edge(3.4, 1.4, ...fin, fin[0]); },
+  falcon(face, edge) { // light: slim body, cropped wing, one tall tail, a bubble canopy, the intake under the chin
+    const nose = [0, 0, 1.34], a = [.07, .01, .98], b = [.1, .01, .62], strake = [.2, .01, .24], tip = [.8, .01, -.3], tipB = [.8, .01, -.5], back = [.13, .01, -.5], hip = [.12, .01, -.72], st = [.47, 0, -.98], stB = [.46, 0, -1.13], end = [.1, .01, -1.02], pipe = [.06, .04, -1.12], c0 = [0, .08, .98], c1 = [0, .24, .72], c2 = [0, .23, .56], c3 = [0, .15, .28], sp = [0, .13, -.4], spB = [0, .1, -1.1], sd = [.08, .11, .2], sdB = [.08, .09, -1.04], lip = [0, -.17, .46], lipS = [.08, -.14, .46], bel = [.08, -.12, -.9], belC = [0, -.13, -.9], fin = [[0, .12, -.36], [0, .68, -.86], [0, .68, -1.08], [0, .1, -1.0]];
+    face(.5, nose, a, c0); face(.6, a, b, c2, c1, c0); face(.5, b, sd, c3, c2); face(.5, c3, sd, sdB, spB, sp); face(.34, strake, tip, tipB, back); face(.4, b, strake, back, hip, end, sdB, sd); face(.3, hip, st, stB, end); face(.4, lipS, bel, end, b); face(.6, ...fin);
+    edge(4.2, 1.5, nose, a, b, strake, tip, tipB, back, hip, st, stB, end, pipe); edge(2.3, 1.1, nose, c0, c1, c2, c3, sp, spB); edge(1.4, .9, c1, b); edge(1.4, .9, c3, sd, sdB); edge(2, 1.1, lip, lipS, bel, belC); edge(1.6, .9, lipS, b); edge(3.4, 1.4, ...fin, fin[0]); },
+  hornet(face, edge) { // carrier jet: long curved shoulders, straight wings, two tails set forward
+    const nose = [0, 0, 1.38], a = [.08, .01, 1.0], b = [.13, .02, .84], lex = [.17, .02, .62], lex2 = [.31, .02, .2], tip = [.95, .01, -.12], tipB = [.95, .01, -.4], back = [.27, .01, -.44], hip = [.24, .01, -.7], st = [.63, 0, -1.02], stB = [.62, 0, -1.17], end = [.2, .01, -1.02], pipe = [.08, .02, -1.12], mid = [0, .02, -1.0], c0 = [0, .09, 1.0], c1 = [0, .23, .74], c2 = [0, .2, .46], sp = [0, .16, 0], spB = [0, .09, -.98], sd = [.15, .12, .1], sdB = [.16, .09, -.96], fin = [[.19, .1, -.3], [.38, .58, -.64], [.39, .58, -.83], [.21, .09, -.74]];
+    face(.5, nose, a, c0); face(.6, a, b, lex, c2, c1, c0); face(.5, c2, lex, sd, sp); face(.52, sp, sd, sdB, spB); face(.34, lex2, tip, tipB, back); face(.42, lex, lex2, back, hip, sdB, sd); face(.3, hip, st, stB, end); face(.46, sdB, hip, end, pipe, mid, spB); face(.6, ...fin);
+    edge(4.2, 1.5, nose, a, b, lex, lex2, tip, tipB, back, hip, st, stB, end, pipe, mid); edge(2.2, 1.1, nose, c0, c1, c2, sp, spB); edge(1.5, .9, c2, sd, sdB, spB); edge(1.4, .9, c1, lex); edge(1.2, .7, [.62, .01, .02], [.61, .01, -.42]); edge(3.4, 1.4, ...fin, fin[0]); },
+};
+function pose(kind, K, roll, dir, base) { // the parts of one aircraft, and the function that puts them in the sky
+  const parts = [], F = nrm(dir), r0 = nrm(crs(F, [0, 1, 0])), u0 = crs(r0, F), c = Math.cos(roll), s = Math.sin(roll), Rw = r0.map((v, i) => v * c - u0[i] * s), Up = u0.map((v, i) => v * c + r0[i] * s);
+  for (const k of [1, -1]) { const m = a => [a[0] * k, a[1], a[2]]; FIGHTERS[kind]((w, ...q) => { for (let i = 1; i < q.length - 1; i++) parts.push(tri(m(q[0]), m(q[i]), m(q[i + 1]), 1.5, w)); }, (d, w, ...q) => { for (let i = 0; i < q.length - 1; i++) parts.push(line(m(q[i]), m(q[i + 1]), d, w)); }); }
+  return { parts, at: ([x, y, z]) => [0, 1, 2].map(i => (Rw[i] * x + Up[i] * y + F[i] * z) * K + base[i]) };
+}
+export function air(N, tall) {
+  const o = new Float32Array(N * 4), wing = [pose('raptor', 1.16, .95, [1, .14, .2], [0, 0, 0]), pose('falcon', 1.2, .62, [1, .12, .16], [tall ? -1.7 : -3.3, 1.6, -3.6]), pose('hornet', 1.3, 1.18, [1, .13, .22], [tall ? -3.6 : -5.2, -.25, -4.6])], lead = wing[0].at;
+  for (let i = 0; i < RED; i++) { const t = Math.pow(R(), 1.3), a = R() * Math.PI * 2, q = .055 * Math.sqrt(R()) * (1 - t * .9), v = lead([Math.cos(a) * q, .02 + Math.sin(a) * q, -.99 - t * .42]); put(o, i, v[0], v[1], v[2], 5.4); } // the red light is the engine of the first one
+  let i = RED; wing.forEach(({ parts, at }, g) => { const from = i; i = lay(o, i, N * [.22, .11, .11][g] | 0, parts, [.0022, .0014, .0014][g], at); for (let k = from; k < i; k++) o[k * 4 + 3] = Math.min(3.6, o[k * 4 + 3]) + 4 * (g + 1); });
+  wing.forEach(({ at }, g) => { for (const e = i + (N * [.1, .05, .05][g] | 0); i < e; i++) { const t = Math.pow(R(), 1.5), k = g === 1 ? 0 : R() < .5 ? -.09 : .09, w = .012 + t * .1, v = at([k + G() * w, .02 + G() * w, -1.12 - t * 13]); put(o, i, v[0], v[1], v[2], 4 * (g + 1) + .05 + .75 * Math.pow(1 - t, 1.3) * clamp(t * 30 + (g ? .4 : 0))); } });
+  for (; i < N; i++) { const high = R() < .16; if (high) { const x = (R() * 2 - 1) * 15, z = -7 - R() * 10, a = noise(x * .16, z * .55 + 3); if (a < .12) { i--; continue; } put(o, i, x, 4.9 + z * .06 + G() * .05 + a * .4, z, .12 + a * .6); continue; } // thin cloud above, a deep deck below
+    const r = Math.pow(R(), 1.5), x = (R() * 2 - 1) * (5 + r * 16), z = 3.4 - r * 24, a = noise(x * .42, z * .42), b = noise(x * 1.1 + 7, z * 1.1), h = Math.max(0, a * .8 + b * .35 + .25), top = Math.pow(R(), .5); put(o, i, x + G() * .02, -1.6 + h * 1.35 * top, z + G() * .02, h < .05 ? .16 : .34 + 1.9 * top * top * h); }
   return o;
 }
+// The club mark as rows of small marks, mirrored about the spine
+const HALF = [[.018, .677], [1, -.605], [.75, -.677], [.373, -.532], [.018, -.632]], inMark = (x, y) => { x = Math.abs(x); let c = false; for (let i = 0, j = 4; i < 5; j = i++) { const [a, b] = HALF[i], [p, q] = HALF[j]; if (b > y !== q > y && x < (p - a) * (y - b) / (q - b) + a) c = !c; } return c && x > .018; };
+function marks(n) { let s = .3, p; do { s *= .97; p = []; for (let y = .66, j = 0; y > -.7; y -= s * .8, j++) for (let i = 0; i * s < 1.1; i++) for (const k of [-1, 1]) { const x = k * (i + .62) * s; if (inMark(x, y)) p.push([x, y]); } } while (p.length < n); return p; }
 // 7 and 8. The gap: one plain torn in two, and the same plain closed. Both walls share one ragged edge, so they fit.
 const tear = (z, y) => .42 * noise(z * .55, 3) + .15 * noise(z * 2.1, 9) + .06 * noise(z * 7, y * 5);
 export function gap(N, open) {
@@ -127,9 +151,9 @@ export function mark(N) {
   return o;
 }
 // Give each dot the nearest job in the next scene: both scenes are read in the same order (columns, then height), so dots flow instead of scattering
-export function follow(prev, vp, kp, next, vn, kn, F, asp, cuts = []) {
-  const N = prev.length / 4, key = (d, v, k, from, to) => { const o = new Float64Array(to - from); for (let i = from; i < to; i++) { let x = d[i * 4], y = d[i * 4 + 1], z = d[i * 4 + 2]; if (i >= k) { const X = v[0] * x + v[4] * y + v[8] * z + v[12], Y = v[1] * x + v[5] * y + v[9] * z + v[13]; z = v[2] * x + v[6] * y + v[10] * z + v[14]; x = X; y = Y; } z = Math.max(-z, .3);
+export function follow(prev, vp, kp, next, vn, kn, F, asp, cuts = [], mp = [0, 0, 0], mn = mp) {
+  const N = prev.length / 4, key = (d, v, k, from, to, mv) => { const o = new Float64Array(to - from); for (let i = from; i < to; i++) { let x = d[i * 4], y = d[i * 4 + 1], z = d[i * 4 + 2]; const g = d[i * 4 + 3] >> 2; if (g) { x += mv[0] * SPEED[g]; y += mv[1]; z += mv[2]; } if (i >= k) { const X = v[0] * x + v[4] * y + v[8] * z + v[12], Y = v[1] * x + v[5] * y + v[9] * z + v[13]; z = v[2] * x + v[6] * y + v[10] * z + v[14]; x = X; y = Y; } z = Math.max(-z, .3);
       const a = clamp(x * F / z / asp, -1.6, 1.59), b = clamp(y * F / z, -1.6, 1.6); o[i - from] = (Math.floor((a + 1.6) * 24) * 4096 + Math.floor((b + 1.6) * 1200)) * 262144 + i; } return o.sort(); };
-  const o = new Uint32Array(N), C = [0, ...cuts, N]; for (let c = 0; c < C.length - 1; c++) { const a = key(prev, vp, kp, C[c], C[c + 1]), b = key(next, vn, kn, C[c], C[c + 1]); for (let i = 0; i < a.length; i++) o[a[i] % 262144] = b[i] % 262144; } return o;
+  const o = new Uint32Array(N), C = [0, ...cuts, N]; for (let c = 0; c < C.length - 1; c++) { const a = key(prev, vp, kp, C[c], C[c + 1], mp), b = key(next, vn, kn, C[c], C[c + 1], mn); for (let i = 0; i < a.length; i++) o[a[i] % 262144] = b[i] % 262144; } return o;
 }
 export const reorder = (d, o) => { const r = new Float32Array(d.length); for (let i = 0; i < o.length; i++) r.set(d.subarray(o[i] * 4, o[i] * 4 + 4), i * 4); return r; };
