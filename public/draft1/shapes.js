@@ -1,4 +1,6 @@
-// Where the dots sit in each scene. Every function returns x, y, z, weight for N dots. Weight is brightness in the dark and dot size on paper.
+// Where the dots sit in each scene. Every function returns x, y, z, weight for N dots. Weight is brightness.
+// The first RED dots are the one red light that leads the eye through every scene. The next JETS dots can grow into the club mark.
+export const RED = 1200, JETS = 2600;
 let seed = 7; const R = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const G = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.2831853 * R()), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -15,63 +17,116 @@ export function letters(els, W, H, F) {
   return () => { const i = p.length ? p[R() * p.length | 0] : 0, X = (i % c.width + R()) / q, Y = (Math.floor(i / c.width) + R()) / q; return [(X / W * 2 - 1) * W / H * 4.6 / F, (1 - Y / H * 2) * 4.6 / F, -4.6]; };
 }
 
-// 1. The valley: real heights from San José to the Golden Gate, drawn as rows of dots. The first k dots are the club name.
-export function valley(N, buf, k, name) {
-  const h = new Int16Array(buf), n = 280, o = new Float32Array(N * 4), rows = 120, S = 16 / 66, at = (u, v) => { const x = clamp(u) * (n - 1.001), y = clamp(v) * (n - 1.001), i = x | 0, j = y | 0, a = x - i, b = y - j; return (h[j * n + i] * (1 - a) + h[j * n + i + 1] * a) * (1 - b) + (h[(j + 1) * n + i] * (1 - a) + h[(j + 1) * n + i + 1] * a) * b; };
-  for (let i = 0; i < N; i++) { if (i < k) { const p = name(); put(o, i, p[0], p[1], p[2], .95); continue; }
-    const v = Math.pow(Math.floor(R() * rows) / rows, 1.35), u = R(), m = at(u, v); put(o, i, (u - .5) * 16, m / 1000 * S * 4.4 + G() * .003, 3.4 - v * 72 * S, clamp(.34 + m / 380, .34, 1.5)); }
+
+const mixv = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+const line = (a, b, k = 1, w = 1) => ({ k: dist(a, b) * k, w, f: () => mixv(a, b, R()) });
+const tri = (a, b, c, k = 1, w = .3) => { const u = b.map((v, i) => v - a[i]), v = c.map((q, i) => q - a[i]), n = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); return { k: n * k * 4, w, f: () => { let s = R(), t = R(); if (s + t > 1) { s = 1 - s; t = 1 - t; } return a.map((q, i) => q + u[i] * s + v[i] * t); } }; };
+const quad = (a, b, c, d, k, w) => [tri(a, b, c, k, w), tri(a, c, d, k, w)], loop = (p, k, w) => p.map((a, i) => line(a, p[(i + 1) % p.length], k, w)), curve = (f, k, w = 1) => ({ k, w, f: () => f(R()) });
+const box = (c, s, k, w, fk = 0, fw = .2) => { const p = (x, y, z) => [c[0] + x * s[0] / 2, c[1] + y * s[1] / 2, c[2] + z * s[2] / 2], o = []; for (const [i, j] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) o.push(line(p(-1, i, j), p(1, i, j), k, w), line(p(i, -1, j), p(i, 1, j), k, w), line(p(i, j, -1), p(i, j, 1), k, w));
+  if (fk) for (const q of [-1, 1]) o.push(...quad(p(q, -1, -1), p(q, 1, -1), p(q, 1, 1), p(q, -1, 1), fk, fw), ...quad(p(-1, -1, q), p(1, -1, q), p(1, 1, q), p(-1, 1, q), fk, fw)); return o; };
+function picker(parts) { const P = [], C = []; let s = 0; for (const p of parts.flat(9)) if (p.k > 0) { P.push(p); C.push(s += p.k); } return () => { const t = R() * s; let a = 0, b = C.length - 1; while (a < b) { const m = a + b >> 1; C[m] < t ? a = m + 1 : b = m; } return P[a]; }; }
+// n dots over some parts, starting at dot i
+function lay(o, i, n, parts, j = .003, up = p => p) { const pick = picker(parts); for (const e = i + n; i < e; i++) { const p = pick(), v = up(p.f()); put(o, i, v[0] + G() * j, v[1] + G() * j, v[2] + G() * j, p.w * (.75 + .5 * R())); } return i; }
+const ball = (o, c, r) => { for (let i = 0; i < RED; i++) { const a = [G(), G(), G()], l = Math.hypot(...a), q = r * Math.cbrt(R()); put(o, i, c[0] + a[0] / l * q, c[1] + a[1] / l * q, c[2] + a[2] / l * q, 1.4); } };
+
+// Downtown San Francisco: every building outline at its real height. S = size of 1 km, V = how much taller, [ox, oz] = the new middle
+function towers(buf, S, V, ox, oz, keep) {
+  const d = new DataView(buf), out = []; let q = 4;
+  for (let k = d.getUint32(0, true); k--;) { const c = d.getUint16(q, true), h = d.getUint16(q + 2, true) / 1e4, g = Math.max(0, d.getInt16(q + 4, true)) / 1e3; q += 6; const p = []; for (let i = 0; i < c; i++, q += 4) p.push([(d.getInt16(q, true) / 2000 - ox) * S, (-d.getInt16(q + 2, true) / 2000 - oz) * S]);
+    const x = p.reduce((s, a) => s + a[0], 0) / c, z = p.reduce((s, a) => s + a[1], 0) / c, near = keep(x, z, h); if (near <= 0) continue; const y0 = g * V * S, y1 = (g + h) * V * S;
+    const spire = Math.hypot(x / S + ox - 6.70, z / S + oz - 2.72) < .035 && h > .15; // the Transamerica Pyramid
+    if (spire) { const t = [x, y0 + .26 * V * S, z]; p.forEach((a, i) => { const b = p[(i + 1) % c]; out.push(line([a[0], y0, a[1]], t, 3 * near, 1.2), tri([a[0], y0, a[1]], [b[0], y0, b[1]], t, near, .35)); }); continue; }
+    p.forEach((a, i) => { const b = p[(i + 1) % c], A = [a[0], y1, a[1]], B = [b[0], y1, b[1]]; out.push(line(A, B, 1.5 * near, 1.25), line([a[0], y0, a[1]], A, 1.9 * near, 1), line([a[0], y0, a[1]], [b[0], y0, b[1]], .35 * near, .5)); const n = Math.max(1, Math.round(h * 1000 / 11)), l = dist(A, B); out.push({ k: l * n * near * .45, w: .45, f: () => { const u = R(), y = y0 + (y1 - y0) * Math.floor(R() * n) / n; return [A[0] + (B[0] - A[0]) * u, y, A[2] + (B[2] - A[2]) * u]; } }); }); }
+  return out;
+}
+const grid = (buf, W, H) => { const g = new Int16Array(buf); return { W, H, at: (i, j) => g[clamp(Math.floor(j), 0, H - 1) * W + clamp(Math.floor(i), 0, W - 1)] }; };
+
+// 1. San Francisco from the Marin side. 1 km = 3 units, the middle of the bridge is the origin
+export function sanFrancisco(N, sf, down) {
+  const o = new Float32Array(N * 4), S = 3, g = grid(sf, 350, 267), X = i => (i / 350 * .21 - .0814) * 87.94 * S, Z = j => -(.0403 - j / 267 * .16) * 111.13 * S, br = [];
+  // Golden Gate Bridge, true to size: towers 1,280 m apart and 227 m tall, deck at 72 m, side spans 343 m
+  const n = [-.075, -.64], s = [.075, .64], L = .643, ax = [(s[0] - n[0]) / (2 * L), (s[1] - n[1]) / (2 * L)], P = (t, y, off = 0) => [(ax[0] * t - ax[1] * off) * S, y * S, (ax[1] * t + ax[0] * off) * S], top = .227, dk = .072, w = .0137;
+  for (const e of [-1, 1]) { const t = e * L; for (const f of [-1, 1]) { for (const [a, b, r] of [[0, .072, .0085], [.072, .112, .0075], [.112, .152, .0065], [.152, .192, .0055], [.192, .227, .0045]]) for (const q of [-r, r]) for (const k of [-.004, .004]) br.push(line(P(t + q, a, f * w + k), P(t + q, b, f * w + k), 16, 1.5)); }
+    for (const y of [.108, .149, .189, .223]) for (const q of [-.006, .006]) br.push(line(P(t + q, y, -w), P(t + q, y, w), 22, 1.4), line(P(t + q, y - .012, -w), P(t + q, y - .012, w), 18, 1.2)); for (const [a, b] of [[.004, .034], [.034, .064]]) br.push(line(P(t, a, -w), P(t, b, w), 10, 1), line(P(t, b, -w), P(t, a, w), 10, 1)); }
+  const cable = t => Math.abs(t) <= L ? dk + .004 + (top - dk - .004) * (t / L) ** 2 : dk + (top - dk) * Math.pow(clamp(1 - (Math.abs(t) - L) / .343), 1.12);
+  for (const f of [-1, 1]) { br.push(curve(u => { const t = (u * 2 - 1) * (L + .343); return P(t, cable(t), f * w); }, 38, 1.5)); for (let t = -(L + .335); t < L + .34; t += .01524) if (cable(t) - dk > .002) br.push(line(P(t, dk, f * w), P(t, cable(t), f * w), 5, .62));
+    for (const y of [dk, dk - .0076]) br.push(line(P(-L - .42, y, f * w), P(L + .42, y, f * w), 15, 1.15)); for (let t = -L - .34, k = 0; t < L + .34; t += .0076, k++) br.push(line(P(t, k & 1 ? dk : dk - .0076, f * w), P(t + .0076, k & 1 ? dk - .0076 : dk, f * w), 5, .6)); }
+  let i = RED; ball(o, P(-L, top + .012), .018); i = lay(o, i, N * .24 | 0, br, .0012);
+  const T = towers(down, S, 3.25, 0, 0, (x, z, h) => h > .028 ? .4 + h * 10 : 0).map(p => ({ ...p, w: p.w * 1.7 })); i = lay(o, i, N * .27 | 0, T, .003);
+  const tw = [(-122.4528 + 122.4786) * 87.94 * S, (37.8197 - 37.7552) * 111.13 * S]; i = lay(o, i, N * .006 | 0, [-1, 0, 1].map(a => line([tw[0] + a * .05, .5 * S, tw[1]], [tw[0] + a * .05, 1.02 * S, tw[1]], 1, 1.1)).concat(line([tw[0] - .06, .86 * S, tw[1]], [tw[0] + .06, .86 * S, tw[1]], 3, 1)), .004); // Sutro Tower
+  for (const e = i + (N * .3 | 0); i < e;) { const a = R() * 350, b = Math.floor(R() * 267 * 2) / 2, h = g.at(a, b); if (h < 0) continue; const shore = g.at(a - 1.2, b) < 0 || g.at(a + 1.2, b) < 0 || g.at(a, b - 1.2) < 0 || g.at(a, b + 1.2) < 0, city = b > 78 && a > 85, x = X(a), z = Z(b); const far = Math.hypot(x + 4, z + 4); if (R() > clamp(9 / (far + 2), .12, 1) * (shore ? 1 : .8)) continue; put(o, i++, x, h / 1000 * S * 2 + (city && R() < .5 ? R() * .055 : 0) + G() * .003, z + G() * .004, shore ? 1.6 : city ? .5 + R() * R() * 1.5 : .6 + h / 260); }
+  for (; i < N; i++) { const far = Math.pow(R(), 2.2) * 26, a = R() * Math.PI * 2, x = -5 + Math.cos(a) * far, z = Math.round((-3 + Math.sin(a) * far) * 7) / 7, gi = (x / S / 87.94 + .0814) / .21 * 350, gj = (z / S / 111.13 + .0403) / .16 * 267; const on = gi > 0 && gi < 350 && gj > 0 && gj < 267 && g.at(gi, gj) >= 0; // water, in rows, with fog lying in the strait
+    if (R() < .2) { const u = G() * 1.5, v = G() * 1.1; put(o, i, 1.4 + u * 1.7, .1 + Math.abs(G()) * .06 + .05 * noise(u * 2, v * 2), .6 + v * 1.4, .2 + .22 * R()); } else put(o, i, x, on ? -.5 : 0, z, on ? 0 : .2 + .5 * Math.pow(Math.max(0, noise(x * 1.3, z * 2.2)), 2) + (R() < .04 ? .5 : 0)); }
+  for (let k = RED; k < RED + JETS; k++) { const m = k - RED, a = Math.ceil(m / 2), d = m & 1 ? -1 : 1; if (m < 7) put(o, k, -1.36 - a * d * .03, .74 - a * .032, -1.2 + a * d * .085, 1.2); else o[k * 4 + 3] = 0; } // seven jets over the strait
   return o;
 }
-// 2. The city: every building outline around campus, at its real height
-export function city(N, buf) {
-  const d = new DataView(buf), parts = [], K = 5; let q = 4, sum = 0;
-  for (let k = d.getUint32(0, true); k--;) { const c = d.getUint16(q, true), h = d.getUint16(q + 2, true) / 10000 * K * 1.5; q += 6; const p = []; for (let i = 0; i < c; i++, q += 4) p.push([d.getInt16(q, true) / 1e4 * K, -d.getInt16(q + 2, true) / 1e4 * K]);
-    const x = p.reduce((s, a) => s + a[0], 0) / c, z = p.reduce((s, a) => s + a[1], 0) / c; if (Math.abs(z) > 5.5 || x > 4.2) continue; const near = 1 / (1 + .22 * Math.hypot(x - 1.2, z * 1.3));
-    for (let i = 0; i < c; i++) { const a = p[i], b = p[(i + 1) % c], l = Math.hypot(b[0] - a[0], b[1] - a[1]); sum += l * near * 1.5; parts.push([sum, 0, a, b, h]); sum += h * near * 2; parts.push([sum, 1, a, b, h]); sum += l * h * near * 5; parts.push([sum, 2, a, b, h]); sum += l * near * .4; parts.push([sum, 3, a, b, h]); } }
-  const o = new Float32Array(N * 4);
-  for (let i = 0; i < N; i++) { const t = R() * sum; let a = 0, b = parts.length - 1; while (a < b) { const m = a + b >> 1; parts[m][0] < t ? a = m + 1 : b = m; } const [, kind, A, B, h] = parts[a], u = R(), x = A[0] + (B[0] - A[0]) * u, z = A[1] + (B[1] - A[1]) * u, j = G() * .0022;
-    if (kind === 0) put(o, i, x + j, h, z + j, 1.3); else if (kind === 1) put(o, i, A[0] + j, R() * h, A[1] + j, 1); else if (kind === 2) put(o, i, x, Math.round(R() * h / .055) * .055, z, .45); else put(o, i, x + j, 0, z + j, .5);
-    if (R() < .05) { o[i * 4 + 1] += Math.abs(G()) * .5; o[i * 4 + 3] = .3; } }
+// 2. The Bay Area as a map, with one red pin in San José. 1 km = .1 unit, the middle of the grid is the origin
+export const PIN = [(-121.8811 + 122.15) * 88.4 * .1, .012, -(37.3352 - 37.575) * 111.1 * .1];
+export function bay(N, buf) {
+  const o = new Float32Array(N * 4), W = 340, H = 288, g = grid(buf, W, H), q = .1, X = i => ((i + .5) / W * 1.7 - .85) * 88.4 * q, Z = j => -(.71875 - (j + .5) / H * 1.4375) * 111.1 * q; let i = RED;
+  for (let k = 0; k < RED; k++) { const u = R(), a = R() * Math.PI * 2; let r, y; if (u < .62) { const p = Math.acos(1 - 2 * R()), v = Math.cos(p); r = Math.sin(p) * .23; y = .84 + v * .23; } else { const v = R(); r = .21 * v; y = .02 + .72 * v; } put(o, k, PIN[0] + Math.cos(a) * r, PIN[1] + y, PIN[2] + Math.sin(a) * r, 1.4); }
+  const valley = (x, z) => { const a = x - PIN[0] + .9, b = z - PIN[2] + .85, u = (a + b) * .7071, v = (a - b) * .7071; return Math.exp(-(u * u) / 1.9 - (v * v) / .16); };
+  while (i < N) { const a = R() * W, b = Math.floor(R() * H * 1.5) / 1.5, h = g.at(a, b); if (h < 0) continue; const edge = g.at(a - 1, b) < 0 || g.at(a + 1, b) < 0 || g.at(a, b - 1) < 0 || g.at(a, b + 1) < 0, x = X(a), z = Z(b), s = valley(x, z), slope = (g.at(a + 1, b) - g.at(a - 1, b)) / 260;
+    if (!edge && R() > .5 + s * .5 + clamp(Math.abs(slope)) * .3) continue; put(o, i++, x, Math.max(0, h) / 1000 * q * 4.2 + G() * .002, z + G() * .003, edge ? 2 : clamp(.55 + slope * 1.7 + h / 1000, .3, 1.7) + s * 1.2); }
   return o;
 }
-// 3 and 4. The gap: one plain torn in two, and the same plain closed. Both walls share one ragged edge, so they fit.
+// 3. The inflection point: a plain that stops falling and starts to climb. The red light sits on the bend
+export const bend = (x, z) => { const k = 1.25 + z * .05, c = 1 + .05 * noise(z * .8, 2); return 2.6 * c / (1 + Math.exp(-(x - .1 * z - .4) * k)) - .055 * (x + 4) * (x < 0 ? 1 : 1 / (1 + x)); };
+export function inflection(N) {
+  const o = new Float32Array(N * 4), z0 = 1.6; ball(o, [.56, bend(.56, z0), z0], .045);
+  for (let i = RED; i < N; i++) { const front = R() < .16, row = front ? 0 : Math.pow(Math.floor(R() * 90) / 90, 1.5), z = z0 - row * 16, x = (R() * 2 - 1) * (5 + row * 10); put(o, i, x, bend(x, z) + (front ? G() * .004 : noise(x * 1.4, z * 1.1) * .06 * row + G() * .003), z, front ? 1.5 : .22 + .95 * Math.exp(-row * 5) * (.55 + .45 * Math.tanh(bend(x, z) - 1)) + .25 * clamp(bend(x, z) / 3)); }
+  return o;
+}
+// 4. Land: low over downtown San Francisco. 1 km = 7 units, the middle is Market Street
+export function landScene(N, down) {
+  const o = new Float32Array(N * 4), S = 7, V = 1.7; ball(o, [(7.18 - 6.87) * S, .332 * V * S + .06, (3.33 - 3.13) * S], .05); lay(o, RED, N - RED, towers(down, S, V, 6.87, 3.13, (x, z, h) => (h > .1 ? 1.5 + h * 4 : h > .055 ? .8 : h > .03 ? .22 : .07) / (1 + .04 * Math.hypot(x - 3, z + 1))), .003); return o;
+}
+// 5. Sea: a carrier in a swell. The dots of the swell move in the shader. The jets wait on the deck
+export function sea(N) {
+  const o = new Float32Array(N * 4), p = [], Y = .42, H = [[-2.75, .3], [-2.3, .34], [-1.1, .34], [-.2, .62], [1.3, .62], [1.55, .36], [2.7, .3], [2.95, .12], [2.95, -.12], [2.7, -.3], [.4, -.36], [-1.4, -.44], [-2.75, -.36]], D = H.map(([x, z]) => [x, Y, z]), K = H.map(([x, z]) => [x * .93 + (x > 2.5 ? -.05 : 0), .02, z * .42]);
+  p.push(loop(D, 3.4, 1.4), loop(D.map(a => [a[0], a[1] - .045, a[2]]), 1.8, .9), loop(K, 1.2, .7)); D.forEach((a, i) => { const j = (i + 1) % D.length; p.push(line(a, K[i], 1.3, .7), quad(a, D[j], K[j], K[i], 1.1, .26)); });
+  for (let i = 1; i < D.length - 1; i++) p.push(tri(D[0], D[i], D[i + 1], .8, .3)); p.push(line([-2.6, Y, .2], [1.4, Y, .5], 2, 1.1), line([-2.6, Y, -.05], [1.4, Y, .25], 2, 1.1)); for (let t = -2.4; t < 2.7; t += .22) p.push(line([t, Y, -.06], [t + .1, Y, -.06], 2.2, 1.2));
+  p.push(box([.35, Y + .2, -.24], [.52, .4, .16], 2.6, 1.3, 1.6, .4), box([.32, Y + .47, -.24], [.32, .14, .13], 2.6, 1.3, 1.6, .4), line([.3, Y + .54, -.24], [.3, Y + .96, -.24], 4, 1.4), line([.2, Y + .78, -.24], [.4, Y + .78, -.24], 4, 1.2), line([.24, Y + .68, -.24], [.36, Y + .68, -.24], 4, 1.2));
+  for (const y of [.12, .28, .36]) p.push(loop([[.09, Y + y, -.16], [.61, Y + y, -.16], [.61, Y + y, -.32], [.09, Y + y, -.32]], 1.6, .9));
+  ball(o, [.3, Y + .99, -.24], .03); const e = RED + JETS; for (let i = RED; i < e; i++) { const k = i % 26, s = k < 13 ? [-2.5 + k * .2, -.27 + .02 * (k % 2)] : [-1.2 + (k - 13) * .2, .3 + (k > 18 ? .18 : -.02)]; put(o, i, s[0] + G() * .02, Y + .03 + R() * .03, s[1] + G() * .014, 1.2); }
+  let i = lay(o, e, N * .3 | 0, p, .0028); // wake first, then the open sea in rows
+  for (; i < N; i++) { const wake = R() < .1; if (wake) { const t = R() * 5, s = R() < .5 ? 1 : -1; put(o, i, 2.7 - t, .015, s * (.08 + t * .17) + G() * (.02 + t * .03), .9 * Math.exp(-t * .28)); continue; } const r = Math.pow(R(), 1.9), x = (R() * 2 - 1) * (6 + r * 26), z = 5.4 - Math.round(r * 150) / 150 * 30; put(o, i, x, 0, z, .26 + .5 * R() * R()); }
+  return o;
+}
+// 6. Air: a wing of jets in the shape of one jet, above the clouds
+const HALF = [[.018, .677], [1, -.605], [.75, -.677], [.373, -.532], [.018, -.632]], inMark = (x, y) => { x = Math.abs(x); let c = false; for (let i = 0, j = 4; i < 5; j = i++) { const [a, b] = HALF[i], [p, q] = HALF[j]; if (b > y !== q > y && x < (p - a) * (y - b) / (q - b) + a) c = !c; } return c && x > .018; };
+function marks(n) { let s = .3, p; do { s *= .97; p = []; for (let y = .66, j = 0; y > -.7; y -= s * .8, j++) for (let i = 0; i * s < 1.1; i++) for (const k of [-1, 1]) { const x = k * (i + .62) * s; if (inMark(x, y)) p.push([x, y]); } } while (p.length < n); return p; } // rows of small marks, mirrored about the spine
+export const FLIGHT = 330;
+export function air(N) {
+  const o = new Float32Array(N * 4), M = marks(FLIGHT), up = ([x, y], h = 0) => [x * 3.3, 1.75 + y * 2.3 + h, -2.2 - y * 2.6]; { const t = up([0, .82]); ball(o, t, .05); }
+  for (let i = RED; i < RED + JETS; i++) { const m = M[i % M.length], v = up(m), first = i - RED < M.length; put(o, i, v[0], v[1], v[2], first ? 1.3 : 0); }
+  for (let i = RED + JETS; i < N; i++) { if (R() < .3) { const m = M[R() * M.length | 0], t = Math.pow(R(), .8), v = up(m), l = t * 2.6; put(o, i, v[0] + (R() < .5 ? -.022 : .022) + G() * .004 * (1 + t * 7), v[1] - l * .62 + G() * .004 * (1 + t * 6), v[2] + l * .75, .75 * (1 - t) * (1 - t) + .03); continue; }
+    const r = Math.pow(R(), 1.5), x = (R() * 2 - 1) * (5 + r * 16), z = 3.4 - r * 24, a = noise(x * .42, z * .42), b = noise(x * 1.1 + 7, z * 1.1), h = Math.max(0, a * .8 + b * .35 + .25), top = Math.pow(R(), .5); put(o, i, x + G() * .02, -1.45 + h * 1.15 * top, z + G() * .02, h < .05 ? .1 : .2 + 1.3 * top * top * h); }
+  return o;
+}
+// 7 and 8. The gap: one plain torn in two, and the same plain closed. Both walls share one ragged edge, so they fit.
 const tear = (z, y) => .42 * noise(z * .55, 3) + .15 * noise(z * 2.1, 9) + .06 * noise(z * 7, y * 5);
 export function gap(N, open) {
-  const o = new Float32Array(N * 4), g = open ? 1.42 : 0; const S = seed; seed = 4242;
-  for (let i = 0; i < N; i++) { const s = i & 1 ? 1 : -1, z = 3.6 - Math.pow(R(), 1.25) * 19, wall = R() < .46; let x, y, w;
+  const o = new Float32Array(N * 4), g = open ? 1.42 : 0; const S = seed; seed = 4242; ball(o, open ? [0, .34, -2.4] : [tear(-9, 0), .06, -9], open ? .035 : .06);
+  for (let i = RED; i < N; i++) { const s = i & 1 ? 1 : -1, z = 3.6 - Math.pow(R(), 1.25) * 19, wall = R() < .46; let x, y, w;
     if (wall) { const lv = Math.pow(Math.floor(R() * 34) / 34, 1.3) * 5; y = -lv + noise(z * .9, lv * 3) * .05; x = s * g + tear(z, lv) + s * lv * .05; w = 1.3 * Math.exp(-lv * .36) + .1; }
     else { const c = Math.pow(R(), 1.7) * 7.5, row = Math.round(z * 9) / 9; x = s * (g + c) + tear(z, 0); y = noise(x * .5 + s * g, row * .5) * .16 * sm(0, 2, c) + noise(x * 2, row * 2) * .03; w = .5 + .9 * Math.exp(-c * 3.4); put(o, i, x, y, row + G() * .004, w); if (!open && c < .035) o[i * 4 + 3] = 1.8; continue; }
     if (!open) { w *= .5; if (y > -.12) w = 1.8; } put(o, i, x, y, z, w); }
   seed = S; return o;
 }
-// 5 to 8. A photograph as a printed halftone: a grid turned 45 degrees, one dot a cell, dot size from the tone
-export async function photo(url) { const im = new Image(); im.src = url; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, a = new Float32Array(c.width * c.height); for (let i = 0; i < a.length; i++) a[i] = d[i * 4] / 255; return { a, w: c.width, h: c.height }; }
-export function halftone(N, { a, w, h }, mask, gamma = 1.25) {
-  const asp = w / h, s = Math.sqrt(4 * asp / N) * 1.006, o = new Float32Array(N * 4), order = Uint32Array.from({ length: N }, (_, i) => i), c = Math.SQRT1_2; let n = 0;
-  for (let i = N - 1; i > 0; i--) { const j = R() * (i + 1) | 0, t = order[i]; order[i] = order[j]; order[j] = t; }
-  const L = Math.ceil((asp + 1) / s) + 1; for (let i = -L; i <= L && n < N; i++) for (let j = -L; j <= L && n < N; j++) { const x = (i - j) * c * s, y = (i + j) * c * s; if (Math.abs(x) > asp || Math.abs(y) > 1) continue;
-    const X = Math.min(w - 1, (x / asp + 1) / 2 * w | 0), Y = Math.min(h - 1, (1 - y) / 2 * h | 0), l = a[Y * w + X], k = mask(x / asp, y, hash(i, j)); put(o, order[n++], x, y, (l - .5) * .035, Math.pow(1 - l, gamma) * k); }
-  while (n < N) put(o, order[n++], (R() * 2 - 1) * asp, R() * 2 - 1, 0, 0); return { data: o, cell: s, asp };
-}
-// 9. The list: the picture falls and settles into the rules between the rows
-export function rules(N, rows, W, H, F) {
-  const o = new Float32Array(N * 4), u = 4.6 / F; for (let i = 0; i < N; i++) { const r = rows[i % rows.length]; put(o, i, ((r.left + R() * r.width) / W * 2 - 1) * W / H * u, (1 - (Math.round(r.y) + .5) / H * 2) * u, -4.6, i < N * .3 ? 1 : 0); } return o;
-}
-// 10. The room number, cut deep
-export function number(N, text, font) {
-  const c = document.createElement('canvas'); c.width = 1200; c.height = 700; const x = c.getContext('2d', { willReadFrequently: true }); x.font = `620px ${font}`; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(text, 600, 520);
-  const d = x.getImageData(0, 0, 1200, 700).data, A = i => d[i * 4 + 3] > 128, fill = [], edge = []; let x0 = 1200, x1 = 0, y0 = 700, y1 = 0;
-  for (let j = 2; j < 698; j++) for (let i = 2; i < 1198; i++) { const k = j * 1200 + i; if (!A(k)) continue; fill.push(k); x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); if (!A(k - 2) || !A(k + 2) || !A(k - 2400) || !A(k + 2400)) edge.push(k); }
-  const o = new Float32Array(N * 4), S = 2 / (y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  for (let i = 0; i < N; i++) { const e = R(), p = e < .62 ? edge : fill, k = p[R() * p.length | 0], face = R(), z = e < .3 ? (R() < .5 ? .3 : -.3) : e < .62 ? Math.round((R() - .5) * 11) / 11 * .6 : (face < .75 ? .3 : -.3); put(o, i, (k % 1200 + R() - cx) * S, (cy - Math.floor(k / 1200) - R()) * S, z, e < .3 ? 1 : e < .62 ? .34 : .3);
-    if (R() < .07) { o[i * 4] += G() * .5; o[i * 4 + 1] += G() * .5; o[i * 4 + 2] += G() * .5; o[i * 4 + 3] = .35; } }
-  return { data: o, asp: (x1 - x0) / (y1 - y0) };
-}
 
+// 9. The club mark, flown by a few hundred small ones, climbing out of the page
+export const CREW = 460;
+export function mark(N) {
+  const o = new Float32Array(N * 4), M = marks(CREW).sort((a, b) => b[1] - a[1]); ball(o, [0, .78, 0], .024);
+  for (let i = RED; i < RED + JETS; i++) { const k = i - RED, m = M[k % M.length]; put(o, i, m[0], m[1], 0, k < M.length ? 1.2 : 0); }
+  const low = M.filter(([x, y]) => !inMark(x, y - .1)); for (let i = RED + JETS; i < N; i++) { const m = low[R() * low.length | 0], t = R(); put(o, i, m[0] + G() * .0035 * (1 + t * 3), m[1] - .085 - t * .5, 0, .5 * Math.pow(1 - t, 2)); }
+  return o;
+}
 // Give each dot the nearest job in the next scene: both scenes are read in the same order (columns, then height), so dots flow instead of scattering
-export function follow(prev, vp, kp, next, vn, kn, F, asp) {
-  const N = prev.length / 4, key = (d, v, k) => { const o = new Float64Array(N); for (let i = 0; i < N; i++) { let x = d[i * 4], y = d[i * 4 + 1], z = d[i * 4 + 2]; if (i >= k) { const X = v[0] * x + v[4] * y + v[8] * z + v[12], Y = v[1] * x + v[5] * y + v[9] * z + v[13]; z = v[2] * x + v[6] * y + v[10] * z + v[14]; x = X; y = Y; } z = Math.max(-z, .3);
-      const a = clamp(x * F / z / asp, -1.6, 1.59), b = clamp(y * F / z, -1.6, 1.6); o[i] = (Math.floor((a + 1.6) * 24) * 4096 + Math.floor((b + 1.6) * 1200)) * 262144 + i; } return o.sort(); };
-  const a = key(prev, vp, kp), b = key(next, vn, kn), o = new Uint32Array(N); for (let i = 0; i < N; i++) o[a[i] % 262144] = b[i] % 262144; return o;
+export function follow(prev, vp, kp, next, vn, kn, F, asp, cuts = []) {
+  const N = prev.length / 4, key = (d, v, k, from, to) => { const o = new Float64Array(to - from); for (let i = from; i < to; i++) { let x = d[i * 4], y = d[i * 4 + 1], z = d[i * 4 + 2]; if (i >= k) { const X = v[0] * x + v[4] * y + v[8] * z + v[12], Y = v[1] * x + v[5] * y + v[9] * z + v[13]; z = v[2] * x + v[6] * y + v[10] * z + v[14]; x = X; y = Y; } z = Math.max(-z, .3);
+      const a = clamp(x * F / z / asp, -1.6, 1.59), b = clamp(y * F / z, -1.6, 1.6); o[i - from] = (Math.floor((a + 1.6) * 24) * 4096 + Math.floor((b + 1.6) * 1200)) * 262144 + i; } return o.sort(); };
+  const o = new Uint32Array(N), C = [0, ...cuts, N]; for (let c = 0; c < C.length - 1; c++) { const a = key(prev, vp, kp, C[c], C[c + 1]), b = key(next, vn, kn, C[c], C[c + 1]); for (let i = 0; i < a.length; i++) o[a[i] % 262144] = b[i] % 262144; } return o;
 }
 export const reorder = (d, o) => { const r = new Float32Array(d.length); for (let i = 0; i < o.length; i++) r.set(d.subarray(o[i] * 4, o[i] * 4 + 4), i * 4); return r; };

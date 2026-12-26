@@ -51,9 +51,10 @@ vulnerability, see [`SECURITY.md`](./SECURITY.md).
 
 ## Draft pages
 
-`/draft1` (`public/draft1/`) is a draft of a new home page: one continuous flight through 168,000 dots. In the dark the dots are light; on paper they are ink, like a printed halftone. It has no build step and no dependencies, is not linked from the live site, and is marked `noindex`.
+`/draft1` (`public/draft1/`) is a draft of a new home page. It is an artwork, not an information page: one continuous flight through 180,000 dots, where every scene and every line of type turns into the next. The only link is Instagram. It has no build step and no dependencies, is not linked from the live site, and is marked `noindex`.
 
-- `index.html` has the words. `style.css` has the 12 column grid and the type scale. `shapes.js` places the dots for each scene, `dots.js` draws them (WebGL2), and `main.js` ties the camera, dots and words to scroll.
+- Scenes: Golden Gate and San Francisco, the Bay Area map with a pin in San José, the inflection point, land, sea, air, the gap, the gap closing, the club mark. One red light runs through all of them.
+- `index.html` has the words. `style.css` has the grid and type. `shapes.js` places the dots for each scene, `dots.js` draws them (WebGL2), and `main.js` ties the camera, dots and letters to scroll.
 - `fonts/` is NSIN Facet, the club's own lettering. `tools/draft1-type/facet.py` cuts it from Playfair (SIL Open Font License) by turning every curve into flat facets.
-- `data/` is made by `tools/draft1-map/`: valley terrain, building outlines (OpenStreetMap) and small grey photos.
-- Earlier versions are in git: the 3D map (930a556) and the first dot version (`git log -- public/draft1`).
+- `data/` is made by `tools/draft1-data/bake.py` from public-domain sources only (City of San Francisco building footprints, USGS elevation), so the page needs no credits.
+- Earlier versions: 3D map (930a556), photo version (`git log -- public/draft1`).
