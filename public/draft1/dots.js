@@ -7,13 +7,14 @@ uniform float uAsp,uWipe,uDown; uniform vec2 uRes,uMode; uniform vec3 uBgA,uBgB;
 // the page turns over along the outline of the club mark: a peak that climbs (or drops) through the screen
 float turned(vec2 f){vec2 q=f/uRes.y; float x=abs(q.x-.5*uAsp),y=uDown>.5?1.-q.y:q.y,top=1.+.652*uAsp+.03; return smoothstep(-.0012,.0012,uWipe*top-.015-x*1.303-y);}`;
 const VS = HEAD + `
-uniform sampler2DArray uS; uniform int uA,uB,uW,uRand,uKA,uKB; uniform float uM,uT,uPx,uF,uTurb,uBurst,uSweep,uIn,uFade; uniform vec2 uDir; uniform mat4 uVA,uVB; uniform vec4 uPA,uPB; uniform vec3 uPtr; uniform float uShear,uJit; uniform vec3 uMur; uniform vec2 uCalm,uJet,uWave; uniform float uType; uniform int uRed,uJets; uniform vec4 uQA[3],uQB[3];
+uniform sampler2DArray uS; uniform int uA,uB,uW,uRand,uKA,uKB; uniform float uM,uT,uPx,uF,uTurb,uBurst,uSweep,uIn,uFade; uniform vec2 uDir; uniform mat4 uVA,uVB; uniform vec4 uPA,uPB; uniform vec3 uPtr; uniform float uShear,uJit; uniform vec3 uMur,uFlyA,uFlyB; uniform vec2 uCalm,uJet,uWave; uniform float uType; uniform int uRed,uJets; uniform vec4 uQA[3],uQB[3];
 float room(vec2 n,vec4 q){vec2 d=max(abs(n-q.xy)-q.zw,0.)*vec2(uAsp,1.); return q.z>0.?mix(.1,1.,smoothstep(.0,.3,length(d))):1.;} // dots step back where small text sits
 flat out vec4 vC; flat out float vBig,vRot,vRed,vInk;
 vec3 flow(vec3 p){return vec3(sin(p.y*2.1+p.z*1.3+uT*.21)+.6*sin(p.z*4.3-p.y*3.1),sin(p.z*1.9+p.x*1.7-uT*.17)+.6*sin(p.x*4.7+p.z*2.7),sin(p.x*2.3+p.y*1.1+uT*.19)+.6*sin(p.y*4.1-p.x*3.7));}
 float swell(vec3 p){return .055*sin(p.x*1.05+p.z*.55+uT*.8)+.035*sin(p.x*.6-p.z*1.5+uT*.62)+.018*sin(p.x*3.1+p.z*2.3-uT*1.3)+.01*sin(p.z*6.1-p.x*2.2+uT*1.9);}
 void main(){
   int id=gl_VertexID; ivec2 q=ivec2(id%uW,id/uW); vec4 r=texelFetch(uS,ivec3(q,uRand),0),a=texelFetch(uS,ivec3(q,uA),0),b=texelFetch(uS,ivec3(q,uB),0);
+  float ga=floor(a.w/4.),gb=floor(b.w/4.); bool fly=ga+gb>0.; vec4 V=vec4(0.,1.,.84,1.12); if(ga>0.){a.w-=ga*4.;a.xyz+=uFlyA*vec3(V[int(ga)],1.,1.);} if(gb>0.){b.w-=gb*4.;b.xyz+=uFlyB*vec3(V[int(gb)],1.,1.);} // aircraft
   if(a.y<.03&&a.y>-.3)a.y+=swell(a.xyz)*uWave.x; if(b.y<.03&&b.y>-.3)b.y+=swell(b.xyz)*uWave.y; bool red=id<uRed,jet=id>=uRed&&id<uRed+uJets; bool sa=id<uKA,sb=id<uKB; vec3 pa=sa?a.xyz:(uVA*vec4(a.xyz,1.)).xyz,pb=sb?b.xyz:(uVB*vec4(b.xyz,1.)).xyz;
   vec2 n=pa.xy*uF/max(-pa.z,.4)/vec2(uAsp,1.); float d=mix(r.x,clamp(.5+.42*dot(clamp(n,-1.2,1.2),uDir)+(r.x-.5)*uJit,0.,1.),uSweep);
   float t=clamp(uM*1.7-d*.7,0.,1.); t=t*t*t*(t*(t*6.-15.)+10.); float air=sin(3.14159*t);
@@ -22,7 +23,7 @@ void main(){
   float far=clamp(-p.z,.6,16.),pulse=pow(.5+.5*sin(p.x*.9-p.y*.7+p.z*.35-uT*.85),4.)+.7*pow(.5+.5*sin(p.y*1.3+p.x*.5-p.z*.5+uT*.6),6.);
   vec3 near1=flow(p*.75+vec3(uT*.22,-uT*.13,uT*.17)),own=vec3(sin(uT*(.9+r.x*1.3)+r.y*40.),cos(uT*(.8+r.y*1.4)+r.z*40.),sin(uT*(.7+r.z)+r.x*40.));
   float roam=smoothstep(.9,1.,r.x)*pow(.5+.5*sin(uT*(.25+.3*r.y)+r.z*40.),2.);
-  if(red||jet)roam=0.; float hold=red?.3:jet?.5:1.; // the red light and the aircraft stay together
+  if(red||jet)roam=0.; float hold=red?.3:fly?.35:jet?.5:1.; if(fly)roam=0.; // the red light and the aircraft stay together
   p+=far*(near1*(.0012+.0024*pulse)*uMur.x*hold+own*(.0009+.0016*pulse)*uMur.y*hold+(near1+own*.6)*.022*roam*uMur.z);
   float z=max(-p.z,.001); vec2 e=p.xy*uF/z-uPtr.xy*vec2(uAsp,1.); float g=exp(-dot(e,e)*26.)*uPtr.z; p.xy+=normalize(e+1e-5)*g*.085*z/uF; p.z+=g*.12*(r.y-.2); z=max(-p.z,.001);
   gl_Position=vec4(p.x*uF/uAsp,p.y*uF,0.,z); if(p.z>-.12)gl_Position=vec4(2.,2.,2.,1.);
@@ -65,7 +66,7 @@ export function createDots(canvas) {
           gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(P.p); const u = P.u; common(u, s);
           for (const [k, v] of [['uS', 0], ['uA', s.a.i], ['uB', s.b.i], ['uW', W], ['uRand', layers], ['uKA', s.a.k], ['uKB', s.b.k], ['uRed', red], ['uJets', jets]]) gl.uniform1i(u[k], v);
           for (const [k, v] of [['uM', s.m], ['uT', s.t], ['uPx', h / 2], ['uF', F], ['uTurb', s.turb], ['uBurst', s.burst], ['uSweep', s.sweep], ['uJit', s.jit], ['uShear', s.shear], ['uIn', s.intro], ['uFade', s.fade], ['uType', s.type]]) gl.uniform1f(u[k], v);
-          gl.uniformMatrix4fv(u.uVA, false, s.a.view); gl.uniformMatrix4fv(u.uVB, false, s.b.view); gl.uniform4fv(u.uPA, s.a.par); gl.uniform4fv(u.uPB, s.b.par); gl.uniform3fv(u.uPtr, s.ptr); gl.uniform2fv(u.uDir, s.dir); gl.uniform2fv(u.uCalm, s.calm); gl.uniform3fv(u.uMur, s.mur);
+          gl.uniformMatrix4fv(u.uVA, false, s.a.view); gl.uniformMatrix4fv(u.uVB, false, s.b.view); gl.uniform4fv(u.uPA, s.a.par); gl.uniform4fv(u.uPB, s.b.par); gl.uniform3fv(u.uPtr, s.ptr); gl.uniform2fv(u.uDir, s.dir); gl.uniform2fv(u.uCalm, s.calm); gl.uniform3fv(u.uMur, s.mur); gl.uniform3fv(u.uFlyA, s.a.fly || [0, 0, 0]); gl.uniform3fv(u.uFlyB, s.b.fly || [0, 0, 0]);
           gl.uniform2f(u.uJet, s.a.jet, s.b.jet); gl.uniform2f(u.uWave, s.a.wave, s.b.wave); gl.uniform4fv(u['uQA[0]'], s.a.q); gl.uniform4fv(u['uQB[0]'], s.b.q);
           gl.drawArrays(gl.POINTS, red, N - red); if (red) gl.drawArrays(gl.POINTS, 0, red);
         },
