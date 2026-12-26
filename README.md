@@ -51,8 +51,9 @@ vulnerability, see [`SECURITY.md`](./SECURITY.md).
 
 ## Draft pages
 
-`/draft1` (`public/draft1/`) is a draft of a new home page that tells the club's story on scroll. About 130,000 dots form one shape per scene and travel to the next shape as you scroll. It has no build step and no dependencies, is not linked from the live site, and is marked `noindex`.
+`/draft1` (`public/draft1/`) is a draft of a new home page: one continuous flight through 168,000 dots. In the dark the dots are light; on paper they are ink, like a printed halftone. It has no build step and no dependencies, is not linked from the live site, and is marked `noindex`.
 
-- `shapes.js` describes each shape, `dots.js` draws them (WebGL2), `main.js` ties them to scroll. Change the words in `index.html`.
-- `data/` holds real building outlines around campus (OpenStreetMap) and the world's coastlines (NASA Blue Marble), made by the scripts in `tools/draft1-map/`.
-- The first version, a 3D map, is in commit 930a556.
+- `index.html` has the words. `style.css` has the 12 column grid and the type scale. `shapes.js` places the dots for each scene, `dots.js` draws them (WebGL2), and `main.js` ties the camera, dots and words to scroll.
+- `fonts/` is NSIN Facet, the club's own lettering. `tools/draft1-type/facet.py` cuts it from Playfair (SIL Open Font License) by turning every curve into flat facets.
+- `data/` is made by `tools/draft1-map/`: valley terrain, building outlines (OpenStreetMap) and small grey photos.
+- Earlier versions are in git: the 3D map (930a556) and the first dot version (`git log -- public/draft1`).
