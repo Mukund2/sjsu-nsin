@@ -1,6 +1,6 @@
 // One flight from the first screen to the last. Scroll moves the camera, the dots and the letters together, so it also plays backwards.
-import { createDots } from './dots.js?v=5';
-import { RED, JETS, random, letters, sanFrancisco, bay, inflection, landScene, sea, air, gap, mark, follow, reorder } from './shapes.js?v=5';
+import { createDots } from './dots.js?v=6';
+import { RED, JETS, random, letters, sanFrancisco, bay, inflection, landScene, sea, air, gap, mark, follow, reorder } from './shapes.js?v=6';
 
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)], root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -13,7 +13,7 @@ function look(e, t, roll = 0) { // camera at e, looking at t
 }
 const lerp3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t)), ID = look([0, 0, 0], [0, 0, -1]);
 
-let W = 1, H = 1, asp = 1, tall = false, gl = null, world = null, type = null, ready = 0, s = scrollY, last = performance.now(), born = 0, tops = [], raf = 0, N = 0, M = 0, data = [], quiet = [], slow = 0;
+let W = 1, H = 1, asp = 1, tall = false, gl = null, world = null, type = null, ready = 0, s = scrollY, last = performance.now(), born = 0, tops = [], raf = 0, N = 0, M = 0, data = [], quiet = [], inkDot = [], slow = 0;
 const ptr = [0, 0, 0], aim = [0, 0, 0];
 // dot: radius. fog: how fast dots fade with distance. jet: size of the small aircraft. out: how this scene leaves for the next one
 const SCENES = [
@@ -34,7 +34,7 @@ $$('[data-w]').forEach(el => { const walk = n => { for (const c of [...n.childNo
 function layout() { // copy the lettering of every scene into dots, each scene in the order of the one before
   if (!type) return; let prev = null; const I = look([0, 0, 0], [0, 0, -1]);
   scenes.forEach((e, i) => { const box = e.firstElementChild, keep = box.style.transform; box.style.transform = 'none'; const t = box.getBoundingClientRect().top; box.style.transform = `translateY(${-t}px)`;
-    const pick = letters($$('.w', box).filter(w => !w.closest('.m, p')), W, H, gl.F), d = new Float32Array(M * 4); for (let k = 0; k < M; k++) { const p = pick(); d.set(p, k * 4); d[k * 4 + 3] = 1; }
+    const { data: d, dot } = letters($$('.w', box).filter(w => !w.closest('.m, p')), W, H, gl.F, M); inkDot[i] = dot;
     const q = new Float32Array(12); $$('.map h2, .bend h2, .bend p, .map p, .land h2 > em, .sea h2 > em, .air h2 > em, .gap .m, .gap em, .closed h2, .end a', box).concat(tall && i === 6 ? $$('.gap .r') : []).slice(0, 3).forEach((el, k) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); q.set([(r.left + r.width / 2) / W * 2 - 1, 1 - (r.top + r.height / 2) / H * 2, r.width / W * .97, r.height / H * .9], k * 4); }); quiet[i] = q; box.style.transform = keep;
     const o = prev ? reorder(d, follow(prev, I, M, d, I, M, gl.F, asp)) : d; type.layer(i, o); prev = o; });
 }
@@ -51,8 +51,8 @@ function frame(now) {
   let i = 0; while (i < n - 1 && s >= tops[i + 1]) i++; const j = Math.min(i + 1, n - 1), span = j > i ? tops[j] - tops[i] : 1, x = clamp((s - tops[i]) / span);
   const lead = Math.min(.76, vh * 1.25 / span), go = j > i ? clamp((x - (1 - lead)) / (lead * .95)) : 0, out = SCENES[i].out, wipe = out.wipe ? sm(.2, .92, go) : 0; // lead: the part of the scroll that is the flight to the next scene
   const part = (k, y) => k === i ? mix(.3, 1, y) : y * .3, intro = calm ? 1 : born ? clamp((now - born) / 3000) : 0;
-  // letters: real type while it is read, dots while it travels
-  const live = world && ready > 1, A = live ? (1 - sm(0, .07, go)) * (i === 0 ? sm(.8, 1, intro) : 1) : world ? sm(.8, 1, intro) : i === 0 ? 1 : 1 - go, B = live ? sm(.93, 1, go) : go;
+  // headlines are only dots. The small lines are plain type, and they fade
+  const A = (1 - sm(0, .16, go)) * (world ? sm(.75, 1, intro) : 1), B = sm(.84, 1, go);
   scenes.forEach((e, k) => { const box = e.firstElementChild, o = k === i ? A : k === j ? B : 0; box.style.visibility = o > .002 ? 'visible' : 'hidden'; if (o <= .002) return; box.style.opacity = o; box.style.transform = k === j && j > i ? `translateY(${-Math.max(0, e.getBoundingClientRect().top)}px)` : 'none'; });
   home.style.opacity = i === n - 1 ? 0 : i === n - 2 ? 1 - sm(.3, .6, go) : 1; home.style.visibility = home.style.opacity < .02 ? 'hidden' : 'visible';
   if (world && ready) {
@@ -60,8 +60,7 @@ function frame(now) {
     const a = Math.min(i, ready - 1), b = Math.min(j, ready - 1), S = (k, y) => { const q = SCENES[k]; const v = q.view(part(k, y)); if (!calm) { v[12] += Math.sin(now / 3900) * .035; v[13] += Math.sin(now / 3100 + 1) * .022; v[14] += Math.sin(now / 4700 + 2) * .05; } return { i: k, k: 0, view: v, par: [q.dot * (tall && !q.paper ? 1.4 : 1), 0, q.fog, 1], jet: tall && q.far ? 0 : (q.jet || 0) * (tall && !q.paper ? .8 : 1), wave: q.wave && !calm ? 1 : 0, mode: q.paper ? 1 : 0, bg: q.paper ? PAPER : NIGHT, q: quiet[k] || NONE }; };
     const c = { a: S(a, x), b: S(b, go), m: a === b ? 0 : go, t: calm ? 0 : now / 1000, wipe, turb: calm ? 0 : out.turb || 0, burst: calm ? 0 : out.burst || 0, shear: 0, sweep: out.sweep || 0, jit: out.jit ?? .22, dir: out.dir || [0, 0], calm: [1 - sm(.05, .35, go), j > i ? sm(.6, .92, go) : 0], intro: calm ? 0 : Math.pow(1 - intro, 3), fade: sm(0, .35, intro), type: 1, mur: calm ? [0, 0, 0] : [1, 1, 1], ptr: calm ? [0, 0, 0] : ptr };
     gl.page(c); world.draw(c);
-    const show = live ? Math.max((1 - A) * (1 - B), .85 * intro) : 0;
-    if (show > .01 && !calm) { const f = q => ({ ...q, k: M, par: [.0055, 0, 0, 1], jet: 0, wave: 0, q: NONE }); type.draw({ ...c, a: f(c.a), b: f(c.b), turb: .22, burst: .55, sweep: .55, jit: .3, dir: [.8, -.3], type: show, mur: calm ? [0, 0, 0] : [.04, .12, 1.5], intro: c.intro * .5 }); }
+    if (inkDot.length) { const f = q => ({ ...q, k: M, par: [inkDot[q.i], 0, 0, 1], jet: 0, wave: 0, q: NONE }); type.draw({ ...c, a: f({ ...c.a, i }), b: f({ ...c.b, i: j }), m: go, turb: calm ? 0 : .15, burst: calm ? 0 : .3, sweep: .6, jit: .3, dir: [.8, -.3], mur: calm ? [0, 0, 0] : [.05, tall ? .1 : .16, .1], intro: c.intro * .45 }); }
   }
   if (!calm || s !== scrollY) loop();
 }
@@ -72,7 +71,7 @@ home.addEventListener('click', () => requestAnimationFrame(() => { s = scrollY; 
 resize();
 
 (async () => {
-  const small = Math.min(screen.width, screen.height) < 820; N = small ? 84000 : 180000; M = small ? 24000 : 52000;
+  const small = Math.min(screen.width, screen.height) < 820; N = small ? 84000 : 180000; M = small ? 56000 : 96000;
   const get = async n => { const r = await fetch(new URL('data/' + n, import.meta.url)); if (!r.ok) throw Error(n); return r.arrayBuffer(); }, rest = () => new Promise(r => setTimeout(r));
   const [sf, map, down] = await Promise.all([get('sf.bin'), get('bay.bin'), get('downtown.bin'), ...['Facet', 'Facet Italic', 'Facet Text'].map(f => document.fonts.load(`40px "${f}"`))]);
   gl = createDots(canvas); world = gl.set(N, SCENES.length, RED, JETS); type = gl.set(M, SCENES.length); world.layer(SCENES.length, random(N)); type.layer(SCENES.length, random(M));
@@ -81,4 +80,4 @@ resize();
   resize(); add(0, sanFrancisco(N, sf, down)); layout(); born = performance.now(); loop();
   for (const [i, f] of [[1, () => inflection(N)], [2, () => landScene(N, down)], [3, () => sea(N)], [4, () => air(N)], [5, () => bay(N, map)]]) { await rest(); add(i, f()); }
   await rest(); add(6, gap(N, true), gap(N, false)); await rest(); add(8, mark(N)); data = []; loop(); root.classList.add('ready');
-})().catch(e => { console.warn('The dots need WebGL2. Showing the words only.', e); world = null; root.classList.add('ready'); });
+})().catch(e => { console.warn('The dots need WebGL2. Showing the words only.', e); world = null; root.classList.add('plain', 'ready'); });

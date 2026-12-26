@@ -16,8 +16,9 @@ void main(){
   int id=gl_VertexID; ivec2 q=ivec2(id%uW,id/uW); vec4 r=texelFetch(uS,ivec3(q,uRand),0),a=texelFetch(uS,ivec3(q,uA),0),b=texelFetch(uS,ivec3(q,uB),0);
   if(a.y<.03&&a.y>-.3)a.y+=swell(a.xyz)*uWave.x; if(b.y<.03&&b.y>-.3)b.y+=swell(b.xyz)*uWave.y; bool red=id<uRed,jet=id>=uRed&&id<uRed+uJets; bool sa=id<uKA,sb=id<uKB; vec3 pa=sa?a.xyz:(uVA*vec4(a.xyz,1.)).xyz,pb=sb?b.xyz:(uVB*vec4(b.xyz,1.)).xyz;
   vec2 n=pa.xy*uF/max(-pa.z,.4)/vec2(uAsp,1.); float d=mix(r.x,clamp(.5+.42*dot(clamp(n,-1.2,1.2),uDir)+(r.x-.5)*uJit,0.,1.),uSweep);
-  float t=clamp(uM*1.7-d*.7,0.,1.); t=t*t*t*(t*(t*6.-15.)+10.); float air=sin(3.14159*t);
-  vec3 p=mix(pa,pb,t); p+=flow(p*.8+r.xyz*1.3)*(.18+.5*r.y)*air*uTurb; p.x+=air*uShear*(fract(sin(floor(pa.y*9.)*91.7)*4375.5)-.5)*2.4; p.z+=air*uBurst*r.y*r.y*3.6; p+=(r.xyz-.5)*vec3(7.,5.,7.)*uIn*uIn+flow(p*.5+r.zxy)*uIn;
+  if(id<uRed)d=.5; float t=clamp(uM*1.7-d*.7,0.,1.); t=t*t*t*(t*(t*6.-15.)+10.); float air=sin(3.14159*t);
+  if(id<uRed)air=0.; vec3 p=mix(pa,pb,t); // the red light travels in one piece
+  p+=flow(p*.8+r.xyz*1.3)*(.18+.5*r.y)*air*uTurb; p.x+=air*uShear*(fract(sin(floor(pa.y*9.)*91.7)*4375.5)-.5)*2.4; p.z+=air*uBurst*r.y*r.y*3.6; p+=(r.xyz-.5)*vec3(7.,5.,7.)*uIn*uIn+flow(p*.5+r.zxy)*uIn;
   // murmuration: the flock never rests. Slow currents move neighbours together, a pulse runs through them, and a few dots leave and come back
   float far=clamp(-p.z,.6,16.),pulse=pow(.5+.5*sin(p.x*.9-p.y*.7+p.z*.35-uT*.85),4.)+.7*pow(.5+.5*sin(p.y*1.3+p.x*.5-p.z*.5+uT*.6),6.);
   vec3 near1=flow(p*.75+vec3(uT*.22,-uT*.13,uT*.17)),own=vec3(sin(uT*(.9+r.x*1.3)+r.y*40.),cos(uT*(.8+r.y*1.4)+r.z*40.),sin(uT*(.7+r.z)+r.x*40.));
