@@ -17,8 +17,8 @@ DNS, the registrar).
 | Actions pinned to commit SHAs | On, for every workflow |
 | Secret scanning with push protection | On |
 | HTTPS redirect | On |
-| `https://www.sjsunsin.org` | **Broken.** The certificate covers the apex only. Fix: see "Fix www" |
-| GitHub verified domain | **Not set.** Fix: see "Verify the domain" |
+| `https://www.sjsunsin.org` | Works. One certificate covers both names |
+| GitHub verified domain | On. No other GitHub account can claim the domain or `www` |
 | HSTS and other response headers | **Not possible** on GitHub Pages without a proxy, and the proxy must stay off |
 
 Check the key exchange again with OpenSSL 3.5 or later:
@@ -27,18 +27,17 @@ Check the key exchange again with OpenSSL 3.5 or later:
 openssl s_client -connect sjsunsin.org:443 -servername sjsunsin.org -groups X25519MLKEM768 </dev/null | grep group
 ```
 
-### Fix www
+### Keep these DNS records
 
-In Cloudflare DNS, change the `www` CNAME target from `sjsunsin.org` to
-`mukund2.github.io`. Keep it **DNS only** (grey cloud). Then remove and add the
-custom domain in Settings → Pages, so GitHub requests a certificate for both
-names. The site can show a certificate error for some minutes while it does.
+- `www` CNAME must point to `mukund2.github.io`, **DNS only** (grey cloud). If
+  it points to the apex, GitHub leaves `www` out of the certificate.
+- TXT `_github-pages-challenge-Mukund2` must stay. It proves to GitHub that the
+  domain is ours.
 
-### Verify the domain
-
-GitHub profile → Settings → Pages → Add a domain → `sjsunsin.org`. Add the TXT
-record it shows (`_github-pages-challenge-Mukund2`) in Cloudflare and leave it
-there. After this, no other GitHub account can claim the domain or `www`.
+If the certificate ever loses `www`: removing and adding the custom domain only
+reuses the old certificate. Set the custom domain to `www.sjsunsin.org`, wait
+for the certificate (about 15 minutes), set it back to `sjsunsin.org`, then turn
+Enforce HTTPS on again.
 
 ## Threat model in plain English
 
@@ -115,7 +114,7 @@ sjsunsin.org.        A     185.199.108.153   PROXIED
 sjsunsin.org.        A     185.199.109.153   PROXIED
 sjsunsin.org.        A     185.199.110.153   PROXIED
 sjsunsin.org.        A     185.199.111.153   PROXIED
-www.sjsunsin.org.    CNAME sjsunsin.org.     PROXIED
+www.sjsunsin.org.    CNAME mukund2.github.io. PROXIED
 ```
 
 Once proxied, do this in the Cloudflare dashboard:
