@@ -5,6 +5,41 @@ This document captures the threat model and step-by-step runbook for keeping
 configured **outside** the code repository (Cloudflare, GitHub repo settings,
 DNS, the registrar).
 
+## Status, measured 2026-12-27
+
+| Item | State |
+| ---- | ----- |
+| Post-quantum key exchange | **On.** GitHub Pages negotiates `X25519MLKEM768` (ML-KEM, FIPS 203) over TLS 1.3 |
+| Post-quantum certificate | **Not available.** The certificate is RSA. Let's Encrypt aims for early February 2027 (its post of 2026-12-03); GitHub must then adopt them |
+| Browsers without ML-KEM | Fall back to classical X25519, so they get no post-quantum protection |
+| TLS 1.0 / 1.1 | Refused |
+| DNSSEC, CAA, transfer lock, DMARC `p=reject` | On. DNSSEC signs with ECDSA P-256, which is not post-quantum |
+| Actions pinned to commit SHAs | On, for every workflow |
+| Secret scanning with push protection | On |
+| HTTPS redirect | On |
+| `https://www.sjsunsin.org` | **Broken.** The certificate covers the apex only. Fix: see "Fix www" |
+| GitHub verified domain | **Not set.** Fix: see "Verify the domain" |
+| HSTS and other response headers | **Not possible** on GitHub Pages without a proxy, and the proxy must stay off |
+
+Check the key exchange again with OpenSSL 3.5 or later:
+
+```
+openssl s_client -connect sjsunsin.org:443 -servername sjsunsin.org -groups X25519MLKEM768 </dev/null | grep group
+```
+
+### Fix www
+
+In Cloudflare DNS, change the `www` CNAME target from `sjsunsin.org` to
+`mukund2.github.io`. Keep it **DNS only** (grey cloud). Then remove and add the
+custom domain in Settings → Pages, so GitHub requests a certificate for both
+names. The site can show a certificate error for some minutes while it does.
+
+### Verify the domain
+
+GitHub profile → Settings → Pages → Add a domain → `sjsunsin.org`. Add the TXT
+record it shows (`_github-pages-challenge-Mukund2`) in Cloudflare and leave it
+there. After this, no other GitHub account can claim the domain or `www`.
+
 ## Threat model in plain English
 
 `sjsunsin.org` is an Astro **static site** deployed to **GitHub Pages**. There
@@ -14,15 +49,15 @@ fundamentally limits the realistic threats:
 | #  | Threat                                       | Where it lives                    | What stops it                                          |
 | -- | -------------------------------------------- | --------------------------------- | ------------------------------------------------------ |
 | 1  | Cross-site scripting (XSS)                   | Browser, in our markup            | CSP in `astro.config.mjs`; no `set:html` in source     |
-| 2  | Clickjacking                                 | Browser, our pages in iframes     | `frame-ancestors 'none'` + `X-Frame-Options: DENY`     |
+| 2  | Clickjacking                                 | Browser, our pages in iframes     | **Not blocked.** Both need a response header; the pages have no login or action to hijack |
 | 3  | MIME sniffing                                | Browser                           | `X-Content-Type-Options: nosniff`                      |
 | 4  | Referrer leak to third parties               | Browser                           | `Referrer-Policy: strict-origin-when-cross-origin`     |
-| 5  | Mixed-content downgrade                      | Browser                           | HSTS preload + `upgrade-insecure-requests` in CSP      |
-| 6  | npm supply chain                             | CI build                          | Dependabot + `npm audit` step + CodeQL                 |
-| 7  | GitHub Action compromise                     | CI                                | Workflow `permissions:` minimized; `persist-credentials: false` on checkout |
+| 5  | Mixed-content downgrade                      | Browser                           | GitHub's HTTPS redirect + `upgrade-insecure-requests` in CSP. No HSTS |
+| 6  | npm supply chain                             | CI build                          | Dependabot (7-day wait), no install scripts, registry signatures, `npm audit`, CodeQL |
+| 7  | GitHub Action compromise                     | CI                                | Actions pinned to SHAs; per-job `permissions:`; `persist-credentials: false` on checkout |
 | 8  | Domain / subdomain takeover                  | DNS / registrar                   | Registrar lock + 2FA + DNSSEC + CAA records            |
 | 9  | Third-party CDN poisoning (Google Fonts)     | Browser                           | `font-src` allowlist + `crossorigin="anonymous"`       |
-| 10 | Volumetric DDoS, vuln-scanner noise          | Edge                              | Cloudflare proxy (free plan is sufficient)             |
+| 10 | Volumetric DDoS, vuln-scanner noise          | Edge                              | GitHub Pages' own CDN. The Cloudflare proxy is off         |
 | 11 | Phishing using look-alike subdomain          | DNS                               | Don't create extra subdomains; monitor cert transparency |
 | 12 | Accidental secret commit                     | Repo                              | GitHub secret scanning + push protection enabled       |
 
@@ -41,6 +76,8 @@ Cloudflare in front. The email is an upsell, not an incident.
 - All `target="_blank"` links carry `rel="noopener noreferrer"`.
 - Google Fonts CSS is requested with `crossorigin="anonymous"` and
   `referrerpolicy="no-referrer"`.
+- `/draft1` has its own, stricter CSP: everything is denied except files from
+  this site, with no inline code or styles and Trusted Types on.
 - `public/_headers` ships the full header set for **Cloudflare Pages /
   Netlify** if the site is ever migrated. **GitHub Pages ignores this file.**
 - `public/robots.txt`, `public/security.txt`, and
@@ -60,6 +97,12 @@ GitHub Pages does **not** let you set HTTP response headers. To get HSTS,
 `X-Frame-Options`, `X-Content-Type-Options`, `Permissions-Policy`, and a
 real (header-based) CSP, you need to put Cloudflare in front as a
 **proxy** (orange cloud), not just for DNS.
+
+> **Do not turn on the proxy while the site is on GitHub Pages.** It stopped
+> GitHub from renewing the certificate and took the site down with error 526 in
+> June 2026. Sections 1 to 4 below are kept for reference only. The clean way to
+> get these headers is to move the hosting to Cloudflare Pages, which reads
+> `public/_headers`.
 
 ### 1. Cloudflare DNS + proxy
 

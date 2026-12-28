@@ -8,6 +8,10 @@ updates:
       time: "09:00"
       timezone: America/Los_Angeles
     open-pull-requests-limit: 10
+    # Wait a week, so a hijacked release is usually found before we take it.
+    # Security updates ignore this wait.
+    cooldown:
+      default-days: 7
     versioning-strategy: increase
     labels:
       - dependencies
@@ -41,3 +45,5 @@ updates:
       - ci
       - security
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
