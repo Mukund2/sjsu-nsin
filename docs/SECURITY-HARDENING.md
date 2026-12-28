@@ -10,7 +10,7 @@ DNS, the registrar).
 | Item | State |
 | ---- | ----- |
 | Post-quantum key exchange | **On.** GitHub Pages negotiates `X25519MLKEM768` (ML-KEM, FIPS 203) over TLS 1.3 |
-| Post-quantum certificate | **Not available.** The certificate is RSA. Let's Encrypt targets 2027 for production post-quantum certificates |
+| Post-quantum certificate | **Not available.** The certificate is RSA. Let's Encrypt aims for early February 2027 (its post of 2026-12-03); GitHub must then adopt them |
 | Browsers without ML-KEM | Fall back to classical X25519, so they get no post-quantum protection |
 | TLS 1.0 / 1.1 | Refused |
 | DNSSEC, CAA, transfer lock, DMARC `p=reject` | On. DNSSEC signs with ECDSA P-256, which is not post-quantum |
