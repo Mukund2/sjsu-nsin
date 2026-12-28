@@ -46,7 +46,8 @@ Feel free to check [our documentation](https://docs.astro.build) or jump into ou
 
 This site has a documented security posture. Before changing
 `astro.config.mjs`, `public/_headers`, or anything under `.github/workflows/`,
-read [`docs/SECURITY-HARDENING.md`](./docs/SECURITY-HARDENING.md). To report a
+read [`docs/SECURITY-HARDENING.md`](./docs/SECURITY-HARDENING.md), which also has
+the measured status, including post-quantum TLS. To report a
 vulnerability, see [`SECURITY.md`](./SECURITY.md).
 
 ## Draft pages
