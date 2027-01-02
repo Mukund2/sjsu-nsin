@@ -1,4 +1,4 @@
-NSIN Facet is a modified version of Playfair. Every curve was cut into flat facets with tools/draft1-type/facet.py.
+NSIN Facet is a modified version of Playfair. Every curve was cut into flat facets with tools/home-type/facet.py.
 
 Copyright 2005 The Playfair Project Authors (https://github.com/googlefonts/Playfair)
 

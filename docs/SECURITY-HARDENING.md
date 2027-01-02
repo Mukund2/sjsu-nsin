@@ -75,7 +75,7 @@ Cloudflare in front. The email is an upsell, not an incident.
 - All `target="_blank"` links carry `rel="noopener noreferrer"`.
 - Google Fonts CSS is requested with `crossorigin="anonymous"` and
   `referrerpolicy="no-referrer"`.
-- `/draft1` has its own, stricter CSP: everything is denied except files from
+- The home page (`public/index.html`) has its own, stricter CSP: everything is denied except files from
   this site, with no inline code or styles and Trusted Types on.
 - `public/_headers` ships the full header set for **Cloudflare Pages /
   Netlify** if the site is ever migrated. **GitHub Pages ignores this file.**

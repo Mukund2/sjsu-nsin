@@ -50,15 +50,15 @@ read [`docs/SECURITY-HARDENING.md`](./docs/SECURITY-HARDENING.md), which also ha
 the measured status, including post-quantum TLS. To report a
 vulnerability, see [`SECURITY.md`](./SECURITY.md).
 
-## Draft pages
+## Home page
 
-`/draft1` (`public/draft1/`) is a draft of a new home page. It is an artwork, not an information page: one continuous flight through 180,000 dots, where every scene and every line of type turns into the next. The only link is Instagram. It has no build step and no dependencies, is not linked from the live site, and is marked `noindex`.
+The home page is `public/index.html`, with its files in `public/home/`. It is an artwork, not an information page: one continuous flight through 180,000 dots, where every scene and every line of type turns into the next. The only link is Instagram. It has no build step and no dependencies. `/draft1`, its address as a draft, redirects to it.
 
 - Story: San Francisco and the club name; the inflection point (Silicon Valley grew up on defense work, turned to consumers, and is turning back); one sentence across four scenes ("What will protect us on land, at sea and in the air is being built here"), which ends on a pin in San José; the gap; the gap closing; the club mark. One red light runs through all of it.
 - In the air scene, three different fighters (modelled in `shapes.js`) fly across the sky as the page scrolls. The small club-mark jets appear only between scenes and in the closing mark.
 - Headlines are drawn only as dots. The real text sits underneath, transparent, for screen readers, search and copying, and shows if WebGL2 is missing.
 - The dots never rest: `dots.js` adds slow currents, a pulse and a few wandering dots to every scene. `prefers-reduced-motion` turns this off.
 - `index.html` has the words. `style.css` has the grid and type. `shapes.js` places the dots for each scene, `dots.js` draws them (WebGL2), and `main.js` ties the camera, dots and letters to scroll.
-- `fonts/` is NSIN Facet, the club's own lettering. `tools/draft1-type/facet.py` cuts it from Playfair (SIL Open Font License) by turning every curve into flat facets.
-- `data/` is made by `tools/draft1-data/bake.py` from public-domain sources only (City of San Francisco building footprints, USGS elevation), so the page needs no credits.
-- Earlier versions: 3D map (930a556), photo version (`git log -- public/draft1`).
+- `fonts/` is NSIN Facet, the club's own lettering. `tools/home-type/facet.py` cuts it from Playfair (SIL Open Font License) by turning every curve into flat facets.
+- `data/` is made by `tools/home-data/bake.py` from public-domain sources only (City of San Francisco building footprints, USGS elevation), so the page needs no credits.
+- Earlier versions: 3D map (930a556), photo version (`git log -- public/draft1`). The home page before this one was `src/pages/index.astro`.

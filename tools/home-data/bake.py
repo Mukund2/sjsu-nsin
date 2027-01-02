@@ -1,4 +1,4 @@
-# bake.py <dir> <out>: makes the three data files of /draft1 from public-domain sources, so the page needs no credits.
+# bake.py <dir> <out>: makes the three data files of the home page from public-domain sources, so the page needs no credits.
 #   <dir>/sf.geojson  San Francisco Building Footprints, PDDL: data.sf.gov/resource/ynuv-fyni.geojson?$select=shape,hgt_median_m,hgt_maxcm,gnd_min_m&$limit=200000
 #   <dir>/dem.tif     USGS 3DEP elevation, longitude -123.0 to -121.3, latitude 36.85625 to 38.29375, 1360 x 1150, F32
 #   <dir>/sfdem.tif   USGS 3DEP elevation, longitude -122.56 to -122.35, latitude 37.70 to 37.86, 1050 x 800, F32
